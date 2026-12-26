@@ -1,0 +1,3205 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SwarPath v4 — Hindi HTML Notes & PDF Voice Reader</title>
+
+
+  <!-- Google Fonts: Inter & Noto Sans Devanagari -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- PDF.js 3.11.174 CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Devanagari', 'sans-serif'],
+            hindi: ['Noto Sans Devanagari', 'Inter', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* =========================================================================
+       THEMES: Warm Paper (Sepia - Default), Clean Light, Eye-Care Dark
+       ========================================================================= */
+    :root {
+      --bg-app: #faf6ed;
+      --bg-surface: #fffdf8;
+      --bg-subtle: #f2ead9;
+      --text-primary: #26201a;
+      --text-secondary: #685c4f;
+      --border-color: #e6dcc8;
+      --highlight-bg: rgba(253, 224, 71, 0.55);
+      --highlight-border: #f59e0b;
+      --highlight-text: #1c1610;
+      --overlay-active: rgba(250, 204, 21, 0.42);
+      --overlay-hover: rgba(79, 70, 229, 0.12);
+    }
+
+    body.theme-light {
+      --bg-app: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --border-color: #e2e8f0;
+      --highlight-bg: rgba(254, 240, 138, 0.85);
+      --highlight-border: #f59e0b;
+      --highlight-text: #0f172a;
+      --overlay-active: rgba(250, 204, 21, 0.44);
+      --overlay-hover: rgba(79, 70, 229, 0.14);
+    }
+
+    body.theme-dark {
+      --bg-app: #0f172a;
+      --bg-surface: #1e293b;
+      --bg-subtle: #334155;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --border-color: #334155;
+      --highlight-bg: rgba(245, 158, 11, 0.28);
+      --highlight-border: #fbbf24;
+      --highlight-text: #fef3c7;
+      --overlay-active: rgba(250, 204, 21, 0.48);
+      --overlay-hover: rgba(129, 140, 248, 0.22);
+    }
+
+    body {
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .surface {
+      background-color: var(--bg-surface);
+      border-color: var(--border-color);
+    }
+
+    .subtle-bg {
+      background-color: var(--bg-subtle);
+    }
+
+    .text-muted {
+      color: var(--text-secondary);
+    }
+
+    /* =========================================================================
+       READABLE LINE HIGHLIGHTING (HTML Notes & Clean Reader)
+       ========================================================================= */
+    .swar-line {
+      cursor: pointer;
+      border-radius: 10px;
+      border-left: 4px solid transparent;
+      transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .swar-line:hover {
+      background-color: var(--bg-subtle);
+    }
+
+    .swar-line.active-line {
+      background-color: var(--highlight-bg) !important;
+      border-left-color: var(--highlight-border) !important;
+      color: var(--highlight-text) !important;
+      box-shadow: 0 4px 16px -2px rgba(245, 158, 11, 0.28);
+    }
+
+    .swar-word.active-word {
+      background-color: #ea580c !important;
+      color: #ffffff !important;
+      -webkit-text-stroke: 0.7px #ffffff;
+      border-radius: 4px;
+      box-shadow: 0 0 0 2px #ea580c;
+    }
+
+    #time-watch {
+      position: fixed; right: 8px; top: 8px; z-index: 40; pointer-events: none;
+      background: rgba(15, 23, 42, 0.82); color: #fff; border-radius: 12px;
+      padding: 5px 10px; font-size: 12px; line-height: 1.45; text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ---------- Pencil mode ---------- */
+    @media screen {
+      #html-notes-content.pencil .pencil-hide { display: none !important; }
+      #html-notes-content.pencil, #html-notes-content.pencil * {
+        font-family: 'Kalam', 'Noto Sans Devanagari', cursive !important;
+      }
+      #html-notes-content.pencil .swar-line.active-line {
+        background-color: transparent !important; box-shadow: none !important;
+      }
+      #html-notes-content.pencil .swar-word { display: inline-block; position: relative; }
+      #html-notes-content.pencil .swar-word.unwritten,
+      #html-notes-content.pencil .swar-gap.unwritten { visibility: hidden !important; }
+      /* likhte waqt asli underline band; har word ke saath apni underline aati hai */
+      #html-notes-content.pencil .pencil-noline {
+        text-decoration: none !important; border-bottom-color: transparent !important;
+        background-image: none !important; box-shadow: none !important;
+      }
+      #html-notes-content.pencil .swar-ul {
+        text-decoration-line: underline !important;
+        text-decoration-color: var(--ul-color, currentColor) !important;
+        text-decoration-thickness: 2px !important; text-underline-offset: 4px;
+      }
+      #html-notes-content.pencil .swar-word.active-word {
+        background: transparent !important; box-shadow: none !important;
+        color: inherit !important; -webkit-text-stroke: 0.4px currentColor;
+        animation: pencil-write 0.35s linear both;
+      }
+      #html-notes-content.pencil .swar-word.active-word::after {
+        content: '✏️'; position: absolute; left: 100%; bottom: 0.45em; font-size: 0.85em;
+        -webkit-text-stroke: 0;
+      }
+    }
+    @keyframes pencil-write {
+      from { clip-path: inset(-40% 100% -40% 0); }
+      to   { clip-path: inset(-40% -60% -40% 0); }
+    }
+
+    /* HTML Notes Container Styling */
+    #html-notes-content {
+      font-family: 'Noto Sans Devanagari', 'Inter', sans-serif;
+      line-height: 1.8;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+
+    body.theme-dark #html-notes-content {
+      color: var(--text-primary);
+    }
+    body.theme-dark #html-notes-content .q-card,
+    body.theme-dark #html-notes-content .explain-box {
+      background-color: rgba(30, 41, 59, 0.7) !important;
+      border-color: #334155 !important;
+      color: #e2e8f0 !important;
+    }
+    body.theme-dark #html-notes-content .q-text,
+    body.theme-dark #html-notes-content .options li {
+      color: #f1f5f9 !important;
+    }
+    body.theme-dark #html-notes-content .q-meta {
+      color: #93c5fd !important;
+    }
+    body.theme-dark #html-notes-content .answer-badge {
+      background-color: rgba(16, 185, 129, 0.16) !important;
+      color: #6ee7b7 !important;
+    }
+    body.theme-dark #html-notes-content .trick-box {
+      background-color: rgba(239, 68, 68, 0.16) !important;
+      color: #fca5a5 !important;
+    }
+
+    /* PDF Overlay Hitbox & Active Highlight */
+    .pdf-hitbox {
+      position: absolute;
+      cursor: pointer;
+      border-radius: 4px;
+      transition: background-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .pdf-hitbox:hover {
+      background-color: var(--overlay-hover);
+    }
+
+    .pdf-hitbox.active-overlay {
+      background-color: var(--overlay-active);
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.85), 0 0 16px rgba(250, 204, 21, 0.55);
+      z-index: 10;
+    }
+
+    /* =========================================================================
+       DISTRACTION-FREE AUTO-LANDSCAPE FOCUS MODE (CINEMA READING MODE)
+       ========================================================================= */
+    body.focus-mode {
+      padding-bottom: 0 !important;
+      overflow-x: hidden;
+    }
+
+    body.focus-mode header,
+    body.focus-mode #player-bar,
+    body.focus-mode #ocr-warning,
+    body.focus-mode #clean-reader-header,
+    body.focus-mode #toast-container {
+      display: none !important;
+    }
+
+    body.focus-mode main {
+      max-width: 100% !important;
+      width: 100% !important;
+      padding: 20px 44px 36px 28px !important;
+      margin: 0 !important;
+    }
+
+    body.focus-mode #html-notes-view,
+    body.focus-mode #clean-reader-view {
+      border: none !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+      background-color: transparent !important;
+      padding: 4px 0 !important;
+    }
+
+    body.focus-mode #html-notes-content {
+      font-size: 1.2em;
+      line-height: 1.9;
+    }
+
+    /* Hide scrollbars in Focus Mode */
+    body.focus-mode::-webkit-scrollbar {
+      display: none;
+    }
+    body.focus-mode {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Ultra-minimal semi-transparent floating exit dot */
+    #focusExitDot {
+      display: none;
+      position: fixed;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 32px;
+      height: 32px;
+      border-radius: 9999px;
+      background: rgba(15, 23, 42, 0.42);
+      border: 1.5px solid rgba(255, 255, 255, 0.55);
+      box-shadow: 0 0 14px rgba(0, 0, 0, 0.25);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      opacity: 0.28;
+      z-index: 9999;
+      cursor: pointer;
+      transition: opacity 0.2s ease, transform 0.2s ease, background-color 0.2s ease;
+      align-items: center;
+      justify-content: center;
+    }
+
+    body.theme-dark #focusExitDot {
+      background: rgba(248, 250, 252, 0.35);
+      border-color: rgba(255, 255, 255, 0.65);
+    }
+
+    #focusExitDot::after {
+      content: '';
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.85);
+    }
+
+    #focusExitDot:hover,
+    #focusExitDot:active {
+      opacity: 0.88;
+      transform: translateY(-50%) scale(1.18);
+    }
+
+    body.focus-mode #focusExitDot {
+      display: flex;
+    }
+
+    /* Brief Center Tap Feedback Overlay (Play / Pause in Full Screen) */
+    #focusTapOverlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 9990;
+      opacity: 0;
+      transition: opacity 0.22s ease;
+    }
+
+    #focusTapOverlay.show {
+      opacity: 1;
+    }
+
+    /* Gentle 2.5s Hint Pill when entering Full Screen while paused */
+    #focusHintPill {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      z-index: 9991;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    #focusHintPill.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Hidden tiny video element for Android local file Wake Lock fallback */
+    #wakelock-video {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 2px;
+      height: 2px;
+      opacity: 0.001;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    /* Custom subtle scrollbar (normal mode) */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+
+    /* =========================================================================
+       CLEAN PRINT / SAVE AS PDF CSS
+       ========================================================================= */
+    @media print {
+      header, #player-bar, #ocr-warning, #focusExitDot, #toast-container, #welcome-screen {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+      }
+      main {
+        max-width: 100% !important;
+        padding: 0 !important;
+      }
+      #html-notes-view, #clean-reader-view {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+      }
+      .swar-line.active-line {
+        background-color: transparent !important;
+        border-left-color: transparent !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-44 sm:pb-40">
+
+  <!-- Hidden File Input (.html, .htm, .txt, .pdf) -->
+  <input type="file" id="doc-file-input" accept=".html,.htm,.pdf,.txt,text/html,application/pdf,text/plain" class="hidden" />
+
+  <!-- Hidden Silent Video for Wake Lock Fallback on Android Local Files -->
+  <video id="wakelock-video" playsinline muted loop></video>
+
+  <!-- Ultra-Minimal Semi-Transparent Floating Exit Dot (Visible ONLY in Focus Mode) -->
+  <button id="focusExitDot" title="Focus Mode se bahar niklein (Tap karein)" aria-label="Exit Focus Mode"></button>
+
+  <!-- Center Play/Pause Tap Feedback Overlay (Full Screen Mode) -->
+  <div id="focusTapOverlay">
+    <div class="px-6 py-4 rounded-3xl bg-slate-900/75 text-white backdrop-blur-md shadow-2xl flex items-center gap-3 border border-white/15">
+      <span id="focusTapIcon" class="w-8 h-8 flex items-center justify-center"></span>
+      <span id="focusTapLabel" class="text-base font-semibold tracking-wide">Reading...</span>
+    </div>
+  </div>
+
+  <!-- Gentle 2.5s Hint Pill on Entering Full Screen While Paused -->
+  <div id="focusHintPill">
+    <div class="px-4 py-2 rounded-full bg-slate-900/80 text-white text-xs sm:text-sm font-medium shadow-lg backdrop-blur-md border border-white/15 whitespace-nowrap">
+      Kahin bhi tap karein padhna shuru karne ke liye
+    </div>
+  </div>
+
+  <!-- Top Sticky Header -->
+  <header class="surface border-b sticky top-0 z-30 shadow-sm">
+    <div class="max-w-5xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-amber-500 flex items-center justify-center text-white font-bold shadow-md shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+          </svg>
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-1.5">
+            <h1 class="font-bold text-base sm:text-lg leading-tight truncate">SwarPath</h1>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-indigo-600/15 text-indigo-600 dark:text-indigo-400">v4</span>
+          </div>
+          <p id="doc-title-subtitle" class="text-xs text-muted truncate">Hindi HTML Notes & PDF Reader</p>
+        </div>
+      </div>
+
+      <!-- Header Actions -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Prominent Dedicated Full Screen Button -->
+        <button id="btn-fullscreen-top" class="px-2.5 sm:px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-sm transition" title="Full Screen Focus Mode kholein (Tap anywhere to Play/Pause)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+          </svg>
+          <span class="hidden sm:inline">Full Screen</span>
+        </button>
+
+        <button id="btn-upload-top" class="px-2.5 sm:px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs sm:text-sm font-medium flex items-center gap-1.5 shadow-sm transition" title="HTML, PDF ya TXT file upload karein">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+          </svg>
+          <span class="hidden sm:inline">Upload</span>
+        </button>
+
+        <button id="btn-paste-top" class="p-2 sm:px-2.5 sm:py-2 rounded-xl subtle-bg hover:opacity-85 text-xs sm:text-sm font-medium flex items-center gap-1 transition active:scale-95" title="Gemini se copy kiya hua HTML paste karein">
+          <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+          </svg>
+          <span class="hidden lg:inline">Paste</span>
+        </button>
+
+        <button id="btn-library" class="hidden px-2.5 py-2 rounded-xl subtle-bg text-xs sm:text-sm font-semibold active:scale-95" title="Meri saari files">📚</button>
+
+        <button id="btn-demo-top" class="px-2.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-500/30 text-xs sm:text-sm font-medium transition active:scale-95" title="Demo HTML Notes Load Karein">
+          Demo
+        </button>
+
+        <!-- Theme Cycle Button -->
+        <button id="btn-theme" class="p-2 rounded-xl subtle-bg hover:opacity-85 transition active:scale-95" title="Theme Badlein (Warm Paper / Light / Dark)">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+          </svg>
+        </button>
+
+        <!-- Voice Settings Button -->
+        <button id="btn-voice-settings" class="p-2 rounded-xl subtle-bg hover:opacity-85 transition active:scale-95 relative" title="Voice Settings (Browser / Azure Neural / Proxy)">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
+          </svg>
+          <span id="pro-voice-dot" class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-500"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mode Switcher & Context Toolbar -->
+    <div id="mode-toolbar" class="hidden border-t border-inherit">
+      <div class="max-w-5xl mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
+        <!-- View Tabs -->
+        <div class="flex p-1 rounded-xl subtle-bg">
+          <button id="tab-visual" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-indigo-600 text-white shadow-sm">
+            HTML Notes
+          </button>
+          <button id="tab-clean" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-muted hover:text-current">
+            Clean Reader
+          </button>
+        </div>
+
+        <!-- Right Context Controls -->
+        <div class="flex items-center gap-2">
+          <!-- Font Controls (HTML Notes & Clean Reader) -->
+          <div id="font-controls" class="flex items-center gap-1 subtle-bg rounded-xl p-1">
+            <button id="btn-font-dec" class="w-8 h-7 rounded-lg hover:bg-black/5 flex items-center justify-center font-bold text-sm" title="Font Chhota Karein">A-</button>
+            <span id="font-size-label" class="text-xs font-medium px-1.5 text-muted">18px</span>
+            <button id="btn-font-inc" class="w-8 h-7 rounded-lg hover:bg-black/5 flex items-center justify-center font-bold text-sm" title="Font Bada Karein">A+</button>
+          </div>
+
+          <!-- PDF Overlay Zoom Controls -->
+          <div id="pdf-controls" class="hidden flex items-center gap-1 subtle-bg rounded-xl p-1">
+            <button id="btn-zoom-out" class="w-8 h-7 rounded-lg hover:bg-black/5 flex items-center justify-center font-bold text-sm" title="Zoom Out">-</button>
+            <button id="btn-zoom-fit" class="px-2 h-7 rounded-lg hover:bg-black/5 text-xs font-medium text-muted" title="Fit to Width">Fit</button>
+            <button id="btn-zoom-in" class="w-8 h-7 rounded-lg hover:bg-black/5 flex items-center justify-center font-bold text-sm" title="Zoom In">+</button>
+          </div>
+
+          <!-- Active Engine Badge -->
+          <button id="engine-badge" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl subtle-bg text-xs font-medium text-muted hover:opacity-80 transition">
+            <span class="w-2 h-2 rounded-full bg-indigo-500" id="engine-badge-dot"></span>
+            <span id="engine-badge-text">Browser Voice</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-5 py-4 sm:py-6">
+
+    <!-- OCR / Legacy Font Warning Banner (PDF Only) -->
+    <div id="ocr-warning" class="hidden mb-4 p-4 rounded-2xl bg-amber-500/15 border border-amber-500/40 flex items-start gap-3">
+      <svg class="w-6 h-6 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+      </svg>
+      <div class="text-sm">
+        <h3 class="font-bold text-amber-900 dark:text-amber-300" id="ocr-warning-title">Scanned ya Legacy Font PDF Detect Hua</h3>
+        <p class="mt-1 text-amber-900/80 dark:text-amber-200/80 leading-relaxed" id="ocr-warning-msg">
+          Is PDF page par pure Unicode Hindi text nahi mila. 100% shuddh Hindi ke liye HTML Notes upload ya paste karein.
+        </p>
+      </div>
+    </div>
+
+    <!-- GitHub Library -->
+    <section id="library" class="hidden surface border rounded-3xl p-4 shadow-sm max-w-2xl mx-auto mb-4">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <h2 class="font-bold text-lg">📚 Meri Test Files</h2>
+        <button id="btn-refresh-library" class="px-3 py-1.5 rounded-lg subtle-bg text-xs font-semibold">↻ Refresh</button>
+      </div>
+      <p id="library-status" class="text-sm text-muted"></p>
+      <div id="library-list" class="space-y-2"></div>
+    </section>
+
+    <!-- Welcome / Empty State -->
+    <section id="welcome-screen" class="surface border rounded-3xl p-6 sm:p-10 text-center shadow-sm max-w-2xl mx-auto mt-3 sm:mt-8">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-indigo-600 to-amber-500 text-white flex items-center justify-center shadow-lg mb-5">
+        <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+        </svg>
+      </div>
+      <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">SwarPath v4 — Cinema Study Reader</h2>
+      <p class="text-muted mt-3 text-sm sm:text-base max-w-lg mx-auto leading-relaxed">
+        Apne <b>HTML Notes</b> ya <b>PDF</b> upload karein, upar <b>Full Screen</b> par tap karein, aur screen par <b>kahin bhi tap karke</b> bina screen band hue padhai shuru karein.
+      </p>
+
+      <div class="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3">
+        <button id="btn-demo-hero" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-semibold shadow-md shadow-amber-500/25 flex items-center justify-center gap-2 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          Demo HTML Notes
+        </button>
+
+        <button id="btn-upload-hero" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold shadow-md shadow-indigo-500/25 flex items-center justify-center gap-2 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+          </svg>
+          HTML / PDF Upload
+        </button>
+
+        <button id="btn-paste-hero" class="w-full sm:w-auto px-5 py-3.5 rounded-2xl subtle-bg hover:opacity-85 active:scale-95 font-semibold flex items-center justify-center gap-2 transition">
+          <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+          </svg>
+          Paste HTML
+        </button>
+      </div>
+
+      <div class="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-3 text-left text-xs sm:text-sm">
+        <div class="p-3.5 rounded-2xl subtle-bg">
+          <div class="font-semibold text-emerald-600 dark:text-emerald-400">1. Auto-Landscape Focus</div>
+          <p class="text-muted mt-1">Play karte hi saare buttons gayab; wapas aane ke liye side mein ek halki transparent dot.</p>
+        </div>
+        <div class="p-3.5 rounded-2xl subtle-bg">
+          <div class="font-semibold text-indigo-600 dark:text-indigo-400">2. Azure & Custom Proxy</div>
+          <p class="text-muted mt-1">Free Browser Voice, Microsoft Azure Neural API (Swara/Madhur), ya Custom Edge-TTS Proxy.</p>
+        </div>
+        <div class="p-3.5 rounded-2xl subtle-bg">
+          <div class="font-semibold text-amber-600 dark:text-amber-400">3. Pure UTF-8 Hindi</div>
+          <p class="text-muted mt-1">HTML Notes mein bina tooti matra ke 100% saaf Hindi + live golden line highlight.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Loading Indicator -->
+    <div id="loading-spinner" class="hidden py-16 text-center">
+      <div class="w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
+      <p class="mt-3 text-sm font-medium text-muted" id="loading-text">Load ho raha hai...</p>
+    </div>
+
+    <!-- HTML Notes View (Direct DOM rendering for seamless Focus Mode & Print) -->
+    <section id="html-notes-view" class="hidden surface border rounded-2xl sm:rounded-3xl p-4 sm:p-7 shadow-sm">
+      <div id="html-notes-style-slot"></div>
+      <div id="html-notes-content" style="font-size: 18px;"></div>
+    </section>
+
+    <!-- PDF Overlay View -->
+    <section id="pdf-overlay-view" class="hidden flex flex-col items-center">
+      <div class="w-full overflow-x-auto pb-4 flex justify-center">
+        <div id="canvas-wrapper" class="relative inline-block shadow-xl rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700 bg-white">
+          <canvas id="pdf-canvas" class="block max-w-full h-auto"></canvas>
+          <div id="highlight-layer" class="absolute inset-0 pointer-events-auto"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Clean Reader View -->
+    <section id="clean-reader-view" class="hidden surface border rounded-3xl p-4 sm:p-8 shadow-sm">
+      <div id="clean-reader-header" class="flex items-center justify-between mb-4 pb-3 border-b border-inherit">
+        <span class="text-xs font-semibold uppercase tracking-wider text-muted" id="clean-page-label">Clean Reader</span>
+        <span class="text-xs text-muted">Kisi bhi line par tap karke wahin se suniye</span>
+      </div>
+      <div id="clean-lines-container" class="space-y-2.5 font-hindi leading-relaxed" style="font-size: 18px;"></div>
+    </section>
+
+  </main>
+
+  <!-- Fixed Bottom Audio Player Dock -->
+  <footer id="player-bar" class="hidden fixed bottom-0 left-0 right-0 z-30 surface border-t shadow-[0_-8px_28px_-5px_rgba(0,0,0,0.1)]">
+    <!-- Thin Visual Progress Bar -->
+    <div class="w-full h-1.5 subtle-bg overflow-hidden">
+      <div id="progress-fill" class="h-full bg-gradient-to-r from-indigo-600 to-amber-500 transition-all duration-300" style="width: 0%;"></div>
+    </div>
+
+    <div class="max-w-5xl mx-auto px-3 sm:px-5 py-2.5 flex flex-col gap-2">
+      <!-- Row 1: Main Transport Controls -->
+      <div class="flex items-center justify-between gap-2">
+        <!-- Line Counter, Status & Screen On Badge -->
+        <div class="min-w-[82px] sm:min-w-[140px]">
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-bold" id="line-counter">Line 0 / 0</span>
+            <span id="wakelock-badge" class="hidden items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-semibold" title="Screen Always-On Active">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span class="hidden sm:inline">Screen On</span>
+            </span>
+          </div>
+          <div class="text-[11px] text-muted truncate max-w-[96px] sm:max-w-[170px]" id="playback-status">Ready</div>
+        </div>
+
+        <!-- Center Buttons -->
+        <div class="flex items-center gap-1.5 sm:gap-2.5">
+          <button id="btn-prev-line" class="p-2.5 rounded-xl subtle-bg hover:opacity-80 active:scale-95 transition" title="Pichhli Line">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12.066 11.2a1 1 0 000 1.6l5.334 4A1 1 0 0019 16V8a1 1 0 00-1.6-.8l-5.333 4zM4.066 11.2a1 1 0 000 1.6l5.334 4A1 1 0 0011 16V8a1 1 0 00-1.6-.8l-5.334 4z"/>
+            </svg>
+          </button>
+
+          <button id="btn-play-pause" class="w-12 h-12 rounded-full bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white flex items-center justify-center shadow-lg shadow-indigo-500/35 transition" title="Play / Pause">
+            <svg id="icon-play" class="w-6 h-6 ml-0.5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z"/>
+            </svg>
+            <svg id="icon-pause" class="w-6 h-6 hidden" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+            </svg>
+          </button>
+
+          <button id="btn-next-line" class="p-2.5 rounded-xl subtle-bg hover:opacity-80 active:scale-95 transition" title="Agli Line">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11.933 12.8a1 1 0 000-1.6L6.6 7.2A1 1 0 005 8v8a1 1 0 001.6.8l5.333-4zM19.933 12.8a1 1 0 000-1.6l-5.333-4A1 1 0 0013 8v8a1 1 0 001.6.8l5.333-4z"/>
+            </svg>
+          </button>
+
+          <button id="btn-stop" class="p-2.5 rounded-xl subtle-bg hover:text-rose-600 active:scale-95 transition" title="Stop / Reset">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+              <rect x="6" y="6" width="12" height="12" rx="2"/>
+            </svg>
+          </button>
+
+          <!-- Manual Focus Mode Button -->
+          <button id="btn-manual-focus" class="p-2.5 rounded-xl subtle-bg hover:text-indigo-600 active:scale-95 transition" title="Manual Landscape Focus Mode">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Speed Selector -->
+        <div class="min-w-[70px] sm:min-w-[130px] flex justify-end">
+          <select id="speed-select" class="px-2 sm:px-2.5 py-2 rounded-xl subtle-bg text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+            <option value="0.75">0.75x</option>
+            <option value="0.9">0.9x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="1.15">1.15x</option>
+            <option value="1.25">1.25x</option>
+            <option value="1.5">1.5x</option>
+            <option value="1.75">1.75x</option>
+            <option value="2">2.0x</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Row 2A: PDF Page Navigation Bar -->
+      <div id="pdf-sub-bar" class="hidden flex items-center justify-between gap-2 pt-1.5 border-t border-inherit text-xs">
+        <div class="flex items-center gap-1.5">
+          <button id="btn-prev-page" class="px-2.5 py-1.5 rounded-lg subtle-bg hover:opacity-80 disabled:opacity-40 font-medium transition">&larr; Prev</button>
+          <span id="page-indicator" class="px-2 font-semibold text-muted">Page 1 / 1</span>
+          <button id="btn-next-page" class="px-2.5 py-1.5 rounded-lg subtle-bg hover:opacity-80 disabled:opacity-40 font-medium transition">Next &rarr;</button>
+        </div>
+
+        <label class="flex items-center gap-2 cursor-pointer select-none">
+          <input type="checkbox" id="chk-auto-page" checked class="w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+          <span class="text-muted font-medium">Auto-Next Page</span>
+        </label>
+      </div>
+
+      <!-- Row 2B: HTML Notes Mini Bar -->
+      <div id="html-sub-bar" class="hidden flex items-center justify-between gap-2 pt-1.5 border-t border-inherit text-xs">
+        <div class="flex items-center gap-1.5 flex-1 min-w-0 max-w-xs sm:max-w-sm">
+          <select id="section-jump-select" class="w-full px-2.5 py-1.5 rounded-lg subtle-bg text-xs font-medium truncate focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+            <option value="">Section Jump...</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2.5 shrink-0">
+          <button id="btn-pencil" class="px-3 py-1.5 rounded-lg subtle-bg font-semibold">✏️ Pencil: Off</button>
+          <button id="btn-save-pdf" class="px-3 py-1.5 rounded-lg bg-indigo-600/10 hover:bg-indigo-600/20 text-indigo-700 dark:text-indigo-300 font-semibold transition flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+            </svg>
+            <span>Save / Print PDF</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Paste HTML / Text Modal -->
+  <div id="paste-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="surface w-full sm:max-w-xl rounded-t-3xl sm:rounded-3xl border shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-inherit flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-lg">Paste HTML Notes ya Hindi Text</h3>
+          <p class="text-xs text-muted">Gemini se banaya gaya HTML code ya seedha Hindi text paste karein</p>
+        </div>
+        <button id="btn-close-paste" class="p-2 rounded-xl subtle-bg hover:opacity-80">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-3 overflow-y-auto">
+        <div>
+          <label class="block text-xs font-semibold text-muted mb-1">Notes Title (Optional)</label>
+          <input type="text" id="paste-title-input" placeholder="e.g. UP SI Polity Part 2" class="w-full px-3.5 py-2.5 rounded-xl subtle-bg border border-inherit text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-muted mb-1">HTML Code ya Plain Hindi Text</label>
+          <textarea id="paste-content-input" rows="9" placeholder="Yahan apna HTML code ya seedha Hindi text paste karein..." class="w-full px-3.5 py-2.5 rounded-xl subtle-bg border border-inherit text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y"></textarea>
+        </div>
+      </div>
+
+      <div class="px-5 py-4 border-t border-inherit flex items-center justify-end gap-2">
+        <button id="btn-clear-paste" class="px-4 py-2.5 rounded-xl subtle-bg hover:opacity-80 text-sm font-semibold transition">Clear</button>
+        <button id="btn-load-pasted" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">Load Notes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Voice Engine Settings Modal (3 Engines) -->
+  <div id="voice-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="surface w-full sm:max-w-xl rounded-t-3xl sm:rounded-3xl border shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-inherit flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-lg">Voice Engine Settings</h3>
+          <p class="text-xs text-muted">Free Browser, Azure Human Neural API, ya Custom TTS Proxy chunein</p>
+        </div>
+        <button id="btn-close-modal" class="p-2 rounded-xl subtle-bg hover:opacity-80">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 overflow-y-auto">
+        <!-- 3-Tab Engine Selector -->
+        <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl subtle-bg text-center">
+          <button id="tab-eng-free" class="py-2 px-2 rounded-xl text-xs font-semibold transition bg-indigo-600 text-white shadow-sm">
+            1. Browser
+          </button>
+          <button id="tab-eng-azure" class="py-2 px-2 rounded-xl text-xs font-semibold transition text-muted">
+            2. Azure Neural
+          </button>
+          <button id="tab-eng-proxy" class="py-2 px-2 rounded-xl text-xs font-semibold transition text-muted">
+            3. TTS Proxy
+          </button>
+        </div>
+
+        <!-- TAB 1: Free Browser Voice -->
+        <div id="panel-eng-free" class="space-y-3">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-muted">Device Voice (Hindi Upar Hai)</label>
+          <select id="free-voice-select" class="w-full px-3.5 py-2.5 rounded-xl subtle-bg border border-inherit text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="">Voices load ho rahi hain...</option>
+          </select>
+          <p class="text-xs text-muted leading-relaxed">
+            Tip: Android par <b>Google Hindi (India) Network/Online</b> voice sabse clear chalti hai.
+          </p>
+        </div>
+
+        <!-- TAB 2: Microsoft Azure Neural Voice (Direct API) -->
+        <div id="panel-eng-azure" class="hidden space-y-3">
+          <div class="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-xs leading-relaxed">
+            <b>Real Human Voice (Azure Speech):</b> Apni Azure API Key aur Region (ya custom API link) dalein. Next line background mein pre-fetch hoti hai taaki gap na aaye.
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-muted mb-1">Azure Speech API Key (Ocp-Apim-Subscription-Key)</label>
+            <div class="relative">
+              <input type="password" id="azure-key-input" placeholder="Apni Azure Subscription Key dalein" class="w-full pl-3.5 pr-16 py-2.5 rounded-xl subtle-bg border border-inherit text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button type="button" id="btn-toggle-azure-key" class="absolute right-2 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-lg text-xs font-semibold subtle-bg text-muted hover:text-current">Show</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-muted mb-1">Region</label>
+              <select id="azure-region-select" class="w-full px-3.5 py-2.5 rounded-xl subtle-bg border border-inherit text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="centralindia">centralindia (Recommended)</option>
+                <option value="eastus">eastus</option>
+                <option value="westus2">westus2</option>
+                <option value="southeastasia">southeastasia</option>
+                <option value="westeurope">westeurope</option>
+                <option value="eastasia">eastasia</option>
+                <option value="custom">Custom Endpoint URL</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-muted mb-1">Hindi Neural Voice</label>
+              <select id="azure-voice-select" class="w-full px-3.5 py-2.5 rounded-xl subtle-bg border border-inherit text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="hi-IN-SwaraNeural">Swara (Female - Natural)</option>
+                <option value="hi-IN-MadhurNeural">Madhur (Male - Natural)</option>
+                <option value="hi-IN-AnanyaNeural">Ananya (Female)</option>
+                <option value="hi-IN-KavyaNeural">Kavya (Female)</option>
+                <option value="hi-IN-AaravNeural">Aarav (Male)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-muted mb-1">Custom Endpoint / API Link (Optional)</label>
+            <input type="url" id="azure-endpoint-input" placeholder="https://centralindia.tts.speech.microsoft.com/cognitiveservices/v1" class="w-full px-3.5 py-2.5 rounded-xl subtle-bg border border-inherit text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <p class="text-[11px] text-muted mt-1">Agar khali chhodenge toh selected Region ka official Azure TTS endpoint use hoga.</p>
+          </div>
+
+          <div id="azure-test-status" class="hidden text-xs font-medium px-3 py-2 rounded-xl"></div>
+        </div>
+
+        <!-- TAB 3: Custom TTS Proxy URL (Free Edge-TTS / Worker) -->
+        <div id="panel-eng-proxy" class="hidden space-y-3">
+          <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs leading-relaxed">
+            <b>Free Edge-TTS / Cloudflare Worker Proxy:</b> Apna custom proxy URL dalein jo <code>audio/mpeg</code> return karta ho.
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-muted mb-1">Proxy Endpoint URL</label>
+            <input type="url" id="proxy-url-input" placeholder="https://your-worker.workers.dev/tts" class="w-full px-3.5 py-2.5 rounded-xl subtle-bg border border-inherit text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-muted mb-1">Voice Name</label>
+              <select id="proxy-voice-select" class="w-full px-3.5 py-2.5 rounded-xl subtle-bg border border-inherit text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="hi-IN-SwaraNeural">Female (Swara)</option>
+                <option value="hi-IN-MadhurNeural">Male (Madhur)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-muted mb-1">HTTP Method</label>
+              <select id="proxy-method-select" class="w-full px-3.5 py-2.5 rounded-xl subtle-bg border border-inherit text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="POST">POST JSON {text, voice, rate}</option>
+                <option value="GET">GET ?text=&amp;voice=&amp;rate=</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-muted mb-1">Optional API Key / Bearer Token</label>
+            <input type="password" id="proxy-token-input" placeholder="Optional Authorization / API Key" class="w-full px-3.5 py-2.5 rounded-xl subtle-bg border border-inherit text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div id="proxy-test-status" class="hidden text-xs font-medium px-3 py-2 rounded-xl"></div>
+        </div>
+
+        <!-- Smart Hindi Speech Filter Toggle -->
+        <div class="p-3.5 rounded-2xl subtle-bg flex items-start justify-between gap-3">
+          <div>
+            <div class="text-sm font-semibold">Smart Hindi Symbol Filter</div>
+            <p class="text-xs text-muted mt-0.5 leading-relaxed">
+              Bolte samay <code>|</code> ko comma pause, <code>→</code> ko "से", aur bullets ko saaf karta hai.
+            </p>
+          </div>
+          <input type="checkbox" id="chk-speech-filter" checked class="w-5 h-5 mt-1 rounded accent-indigo-600 cursor-pointer shrink-0" />
+        </div>
+
+        <!-- Keep Screen On (Wake Lock) Toggle -->
+        <div class="p-3.5 rounded-2xl subtle-bg flex items-start justify-between gap-3">
+          <div>
+            <div class="text-sm font-semibold">Keep Screen On (Wake Lock)</div>
+            <p class="text-xs text-muted mt-0.5 leading-relaxed">
+              Reading ya Full Screen ke dauraan phone ki screen band ya dim nahi hone deta.
+            </p>
+          </div>
+          <input type="checkbox" id="chk-keep-screen-on" checked class="w-5 h-5 mt-1 rounded accent-emerald-600 cursor-pointer shrink-0" />
+        </div>
+
+        <!-- Optional Auto-Focus on Play Toggle -->
+        <div class="p-3.5 rounded-2xl subtle-bg flex items-start justify-between gap-3">
+          <div>
+            <div class="text-sm font-semibold">Auto-Focus on Play</div>
+            <p class="text-xs text-muted mt-0.5 leading-relaxed">
+              On karne par Play dabate hi apne aap Full Screen Landscape khul jayega (Off rakhne par Full Screen button se kholein).
+            </p>
+          </div>
+          <input type="checkbox" id="chk-auto-focus-play" class="w-5 h-5 mt-1 rounded accent-indigo-600 cursor-pointer shrink-0" />
+        </div>
+      </div>
+
+      <div class="px-5 py-4 border-t border-inherit flex items-center justify-end gap-2">
+        <button id="btn-test-voice" class="px-4 py-2.5 rounded-xl subtle-bg hover:opacity-80 text-sm font-semibold transition">Test Voice</button>
+        <button id="btn-save-voice" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="time-watch" class="hidden"><b id="time-left"></b><br><span id="time-total"></span><br><span id="time-ready"></span></div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-16 right-3 sm:right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // Configure PDF.js Worker
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // =========================================================================
+    // BUILT-IN DEMO: 3 UP POLICE SI 2027 INDIAN POLITY HINDI PYQs
+    // =========================================================================
+    const DEMO_HTML_NOTES = `
+<style>
+  .sheet-header {
+    background: linear-gradient(135deg, #1e3a8a, #4338ca);
+    color: #ffffff;
+    padding: 18px 20px;
+    border-radius: 16px;
+    margin-bottom: 20px;
+  }
+  .sheet-header h1 { margin: 0 0 6px; font-size: 1.25em; line-height: 1.4; font-weight: 700; }
+  .sheet-header p { margin: 0; font-size: 0.85em; opacity: 0.92; }
+  .q-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 16px 18px;
+    margin-bottom: 18px;
+    background: #fdfefe;
+  }
+  .q-meta { color: #1d4ed8; font-weight: 700; font-size: 0.92em; margin: 0 0 8px; padding: 4px 8px; }
+  .q-text { font-weight: 700; font-size: 1.05em; color: #0f172a; margin: 0 0 10px; padding: 6px 8px; }
+  .options { list-style: none; padding: 0; margin: 0 0 12px; }
+  .options li { padding: 5px 10px; font-size: 0.96em; color: #334155; margin-bottom: 4px; }
+  .answer-badge {
+    background: #ecfdf5;
+    border-left: 4px solid #10b981;
+    color: #065f46;
+    font-weight: 700;
+    padding: 8px 12px;
+    border-radius: 8px;
+    margin: 0 0 10px;
+  }
+  .explain-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin: 0 0 10px;
+    color: #334155;
+  }
+  .trick-box {
+    background: #fef2f2;
+    border-left: 4px solid #ef4444;
+    color: #991b1b;
+    font-weight: 600;
+    padding: 8px 12px;
+    border-radius: 8px;
+    margin: 0;
+  }
+</style>
+
+<div class="sheet-header">
+  <h1>UP Police SI 2027 — भारतीय राजव्यवस्था (डेमो नोट्स)</h1>
+  <p>खंड 1: राज्यों का पुनर्गठन (1956) | 100% शुद्ध हिंदी ऑडियो-रेडी प्रश्न बैंक</p>
+</div>
+
+<div class="q-card">
+  <h2 class="q-meta">प्रश्न 1.1 | स्तर: आसान (PYQ आधारित)</h2>
+  <p class="q-text">वर्ष 1956 में मुख्यतः किन मानदंडों के आधार पर भारतीय राज्यों का पुनर्गठन किया गया था?</p>
+  <ul class="options">
+    <li>(A) बाह्य एवं आंतरिक सुरक्षा</li>
+    <li>(B) प्रशासन की सुविधा</li>
+    <li>(C) भाषाई और सांस्कृतिक एकरूपता</li>
+    <li>(D) भौगोलिक समानता और संसाधन आवंटन</li>
+  </ul>
+  <p class="answer-badge">सही उत्तर: (C) भाषाई और सांस्कृतिक एकरूपता</p>
+  <p class="explain-box">• व्याख्या: राज्य पुनर्गठन आयोग (1953) के अध्यक्ष न्यायमूर्ति फजल अली थे, और के.एम. पाणिक्कर व एच.एन. कुंजरू इसके सदस्य थे। इसी आयोग की रिपोर्ट के आधार पर राज्य पुनर्गठन अधिनियम, 1956 पारित हुआ और 1 नवंबर 1956 को 14 राज्य तथा 6 केंद्र शासित प्रदेश बनाए गए। भाषाई आधार पर गठित पहला राज्य आंध्र प्रदेश (1 अक्टूबर 1953) था।</p>
+  <p class="trick-box">ट्रिक: आंध्र-53 (तेलुगु) → फजल आयोग-53 → अधिनियम-56 (14 राज्य + 6 केंद्र शासित प्रदेश)।</p>
+</div>
+
+<div class="q-card">
+  <h2 class="q-meta">प्रश्न 1.2 | स्तर: मध्यम (Moderate)</h2>
+  <p class="q-text">वर्ष 1948 में गठित 'भाषाई प्रांत आयोग' के अध्यक्ष कौन थे, जिसने भाषाई आधार पर राज्यों के पुनर्गठन को अस्वीकार किया था?</p>
+  <ul class="options">
+    <li>(A) फजल अली</li>
+    <li>(B) एस. के. धर (S.K. Dhar)</li>
+    <li>(C) के. एम. पाणिक्कर</li>
+    <li>(D) जे. बी. कृपलानी</li>
+  </ul>
+  <p class="answer-badge">सही उत्तर: (B) एस. के. धर (S.K. Dhar)</p>
+  <p class="explain-box">• व्याख्या: जून 1948 में गठित धर आयोग ने भाषा के बजाय प्रशासनिक सुविधा को राज्यों के पुनर्गठन का आधार बनाने की सिफारिश की। इसके बाद बनी जे.वी.पी. (JVP) समिति — जवाहरलाल नेहरू, वल्लभभाई पटेल और पट्टाभि सीतारमैया — ने भी 1949 में भाषाई आधार को अस्वीकार कर दिया था।</p>
+  <p class="trick-box">ट्रिक: क्रम याद रखें — धर आयोग (1948) → जे.वी.पी. समिति (1948) → फजल अली आयोग (1953)।</p>
+</div>
+
+<div class="q-card">
+  <h2 class="q-meta">प्रश्न 1.3 | स्तर: कठिन (Hard)</h2>
+  <p class="q-text">राज्य पुनर्गठन अधिनियम, 1956 के माध्यम से स्थापित 'क्षेत्रीय परिषदों' (Zonal Councils) के संबंध में कौन-सा कथन सही है?</p>
+  <ul class="options">
+    <li>(A) ये अनुच्छेद 263 के तहत संवैधानिक निकाय हैं।</li>
+    <li>(B) प्रधानमंत्री इनके पदेन अध्यक्ष होते हैं।</li>
+    <li>(C) ये 1956 के अधिनियम द्वारा स्थापित सांविधिक निकाय हैं, जिनके पदेन अध्यक्ष केंद्रीय गृह मंत्री होते हैं।</li>
+    <li>(D) 1956 में उत्तर-पूर्वी परिषद सहित 6 परिषदें बनी थीं।</li>
+  </ul>
+  <p class="answer-badge">सही उत्तर: (C) ये 1956 के अधिनियम द्वारा स्थापित सांविधिक निकाय हैं, जिनके पदेन अध्यक्ष केंद्रीय गृह मंत्री होते हैं।</p>
+  <p class="explain-box">• व्याख्या: क्षेत्रीय परिषदें संवैधानिक नहीं बल्कि सांविधिक (Statutory) निकाय हैं। वर्ष 1956 में 5 क्षेत्रीय परिषदें बनी थीं, जबकि उत्तर-पूर्वी परिषद (NEC) का गठन 1971 के अलग अधिनियम से हुआ। उत्तर प्रदेश 'मध्य क्षेत्रीय परिषद' में आता है, जिसका मुख्यालय प्रयागराज है।</p>
+  <p class="trick-box">ट्रिक: 5 क्षेत्रीय परिषदें (1956) + अध्यक्ष गृह मंत्री | उत्तर प्रदेश = मध्य क्षेत्रीय परिषद (प्रयागराज)।</p>
+</div>
+`;
+
+    // =========================================================================
+    // CORE HELPERS
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const box = document.getElementById('toast-container');
+      if (!box) return;
+      const colors = { success: '#059669', error: '#e11d48', warning: '#d97706', info: '#4338ca' };
+      const t = document.createElement('div');
+      t.textContent = message;
+      t.style.cssText = `background:${colors[type] || colors.info};color:#fff;padding:10px 14px;border-radius:12px;font-size:13px;font-weight:600;max-width:80vw;box-shadow:0 6px 18px rgba(0,0,0,.2);`;
+      box.appendChild(t);
+      setTimeout(() => t.remove(), 3000);
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    function makeDocKey(name) {
+      return 'swarpath_pos_' + String(name).trim().toLowerCase();
+    }
+
+    function loadReadingPosition(key) {
+      try { return JSON.parse(localStorage.getItem(key)); } catch (_) { return null; }
+    }
+
+    function saveReadingPosition() {
+      if (!state.docKey) return;
+      try {
+        localStorage.setItem(state.docKey, JSON.stringify({ page: state.currentPage, line: state.currentLineIndex }));
+      } catch (_) {}
+    }
+
+    // PDF text mein matra se pehle aaya faltu space hatata hai
+    function cleanDevanagariSpacing(text) {
+      return String(text)
+        .replace(/\s+(?=[\u0900-\u0903\u093A-\u093C\u093E-\u094D\u0951-\u0957\u0962\u0963])/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    // ---------- Pencil mode: aage ka text chhupa rahta hai ----------
+    let pencilMode = localStorage.getItem('swarpath_pencil') === 'true';
+
+    function updatePencil() {
+      const root = el.htmlNotesContent;
+      root.classList.toggle('pencil', pencilMode);
+      document.getElementById('btn-pencil').textContent = `✏️ Pencil: ${pencilMode ? 'On' : 'Off'}`;
+      root.querySelectorAll('.pencil-hide').forEach(n => n.classList.remove('pencil-hide'));
+      if (!pencilMode) return;
+      const current = state.currentLineIndex;
+      root.querySelectorAll('*:not(style):not(.swar-word):not(.swar-gap)').forEach(node => {
+        const own = node.closest('[data-line-index]');
+        const first = own || node.querySelector('[data-line-index]');
+        if (first && Number(first.dataset.lineIndex) > current) node.classList.add('pencil-hide');
+      });
+    }
+
+    // ---------- Word-by-word highlight ----------
+    let wordSets = [];   // har view (Notes / Clean Reader) ke words
+    let wordTimer = null;
+
+    function wrapWords(node) {
+      const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+      const textNodes = [];
+      while (walker.nextNode()) textNodes.push(walker.currentNode);
+      const words = [];
+      const leading = [];
+      textNodes.forEach(tn => {
+        if (!tn.nodeValue.trim()) return;
+        const frag = document.createDocumentFragment();
+        tn.nodeValue.split(/(\s+)/).forEach(part => {
+          if (!part) return;
+          if (!part.trim()) { frag.appendChild(document.createTextNode(part)); return; }
+          if (!/[\p{L}\p{N}]/u.test(part)) { // akela dash, comma, slash
+            const mark = document.createElement('span');
+            mark.className = 'swar-gap swar-punct';
+            mark.textContent = part;
+            if (words.length) words[words.length - 1].marks.push(mark); else leading.push(mark);
+            frag.appendChild(mark);
+            return;
+          }
+          const span = document.createElement('span');
+          span.className = 'swar-word';
+          span.textContent = part;
+          span.marks = words.length ? [] : leading;
+          words.push(span);
+          frag.appendChild(span);
+        });
+        tn.parentNode.replaceChild(frag, tn);
+      });
+      return words;
+    }
+
+    // underline wale hisse pehchano, taaki khali jagah par pehle se line na dikhe
+    function moveUnderlines(line, words) {
+      const found = new Map();
+      const pieces = words.flatMap(w => [w, ...w.marks]);
+      pieces.forEach(word => {
+        for (let node = word.parentElement; node && el.htmlNotesContent.contains(node) && node !== el.htmlNotesContent; node = node.parentElement) {
+          const css = getComputedStyle(node);
+          const text = /underline/.test(`${css.textDecorationLine} ${css.textDecoration}`) || /^(U|INS)$/.test(node.tagName);
+          const border = css.display.startsWith('inline') && parseFloat(css.borderBottomWidth) > 0 && css.borderBottomStyle !== 'none';
+          if (text || border) {
+            if (!found.has(node)) found.set(node, border ? css.borderBottomColor : css.textDecorationColor);
+            word.classList.add('swar-ul');
+            const color = found.get(node);
+            if (color) word.style.setProperty('--ul-color', color);
+          }
+          if (node === line) break;
+        }
+      });
+      found.forEach((color, node) => node.classList.add('pencil-noline'));
+      // do underline wale words ke beech ki jagah bhi agle word ke saath dikhe
+      pieces.forEach(word => {
+        const before = word.previousSibling;
+        if (!word.classList.contains('swar-ul') || !before || before.nodeType !== 3 || before.nodeValue.trim()) return;
+        const gap = document.createElement('span');
+        gap.className = 'swar-gap swar-ul';
+        gap.style.cssText = word.style.cssText;
+        gap.textContent = before.nodeValue;
+        before.replaceWith(gap);
+        word.spaceBefore = gap;
+      });
+    }
+
+    function setWritten(word, hidden) {
+      [word, ...(word.marks || [])].forEach(piece => {
+        piece.classList.toggle('unwritten', hidden);
+        if (piece.spaceBefore) piece.spaceBefore.classList.toggle('unwritten', hidden);
+      });
+    }
+
+    function prepareWords() {
+      stopWords();
+      document.querySelectorAll('.pencil-noline').forEach(n => n.classList.remove('pencil-noline'));
+      document.querySelectorAll('.swar-word, .swar-gap').forEach(sp => {
+        const parent = sp.parentNode;
+        sp.replaceWith(document.createTextNode(sp.textContent));
+        parent.normalize();
+      });
+      const idx = state.currentLineIndex;
+      wordSets = [
+        el.htmlNotesContent.querySelector(`[data-line-index="${idx}"]`),
+        document.querySelector(`#clean-line-${idx} .flex-1`)
+      ].filter(Boolean).map(wrapWords);
+      const lineNode = el.htmlNotesContent.querySelector(`[data-line-index="${idx}"]`);
+      if (pencilMode && lineNode && wordSets[0]) moveUnderlines(lineNode, wordSets[0]);
+      // abhi wali line shuru mein khali; jo tag padha nahi jata woh seedha dikhe
+      const line = state.lines[idx];
+      if (line && prepareSpeechText(line.text)) {
+        wordSets.forEach(words => words.forEach(w => setWritten(w, true)));
+      }
+    }
+
+    function markWord(index) {
+      wordSets.forEach(words => {
+        const i = Math.max(0, Math.min(index, words.length - 1));
+        words.forEach((w, n) => {
+          w.classList.toggle('active-word', n === i);
+          setWritten(w, n > i);
+        });
+      });
+    }
+
+    // fraction (0 se 1) se word nikalta hai; lambe word aur viram ko zyada time
+    function markFraction(fraction) {
+      const words = wordSets[0];
+      if (!words || !words.length) return;
+      const weights = words.map(w => w.textContent.length + 2 + (/[,;:।.?!]$/.test(w.textContent) ? 4 : 0));
+      let target = Math.max(0, Math.min(fraction, 1)) * weights.reduce((a, b) => a + b, 0);
+      let i = 0;
+      while (i < weights.length - 1 && target > weights[i]) target -= weights[i++];
+      markWord(i);
+    }
+
+    function stopWords() {
+      clearInterval(wordTimer);
+      wordTimer = null;
+    }
+
+    function followWords(getFraction) {
+      stopWords();
+      wordTimer = setInterval(() => {
+        if (!state.isPlaying || state.isPaused) return stopWords();
+        markFraction(getFraction());
+      }, 80);
+    }
+
+    function isSkippedTag(text) {
+      const t = String(text).trim();
+      if (t.length > 90 || t.includes('?') || /PYQ|पीवाईक्यू/i.test(t)) return false;
+      return /^(नया|नवीन)\s+प्रश्न/.test(t) || /^प्रश्न\s*[\d.]+\s*[-–—|]\s*स्तर/.test(t);
+    }
+
+    // ---------- Time watch ----------
+    // charsPerSec = 1.0x speed par ek second mein kitne akshar; sunte-sunte sahi hota hai
+    let charsPerSec = parseFloat(localStorage.getItem('swarpath_cps')) || 13;
+    let timedLines = null;
+    let lineLengths = [];
+    let timedIndex = -1;
+    let spentOnLine = 0;
+
+    function learnSpeed(chars, seconds) {
+      if (chars < 25 || !(seconds > 1)) return;
+      const measured = chars / (seconds * state.speed);
+      if (measured < 5 || measured > 30) return;
+      charsPerSec = charsPerSec * 0.8 + measured * 0.2;
+      localStorage.setItem('swarpath_cps', charsPerSec.toFixed(2));
+    }
+
+    function formatTime(sec) {
+      sec = Math.max(0, Math.round(sec));
+      const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, ss = String(sec % 60).padStart(2, '0');
+      return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+    }
+
+    function updateTimeWatch() {
+      const box = document.getElementById('time-watch');
+      if (!state.lines.length) { box.classList.add('hidden'); return; }
+      if (timedLines !== state.lines) {
+        timedLines = state.lines;
+        lineLengths = state.lines.map(l => prepareSpeechText(l.text).length);
+        timedIndex = -1;
+      }
+      const idx = state.currentLineIndex;
+      if (timedIndex !== idx) { timedIndex = idx; spentOnLine = 0; }
+      const rate = charsPerSec * state.speed;
+      if (state.isPlaying && !state.isPaused) spentOnLine += 1;
+      const total = lineLengths.reduce((a, b) => a + b, 0) / rate;
+      const done = lineLengths.slice(0, idx).reduce((a, b) => a + b, 0) / rate
+        + Math.min(spentOnLine, (lineLengths[idx] || 0) / rate);
+      document.getElementById('time-left').textContent = `⏱ बाकी ${formatTime(total - done)}`;
+      document.getElementById('time-total').textContent = `कुल ${formatTime(total)}`;
+      document.getElementById('time-ready').textContent = readyStatus();
+      const header = document.querySelector('header');
+      box.style.top = state.isFocusMode ? '8px' : `${header.offsetHeight + 8}px`;
+      box.classList.remove('hidden');
+    }
+    setInterval(updateTimeWatch, 1000);
+
+    function prepareSpeechText(text) {
+      let out = String(text || '');
+      if (isSkippedTag(out)) return '';
+      if (state.speechFilter) {
+        out = out
+          .replace(/\|/g, ', ')
+          .replace(/→/g, ' से ')
+          .replace(/[•●▪◦★☆►▶✓✔*#_~]/g, ' ');
+      }
+      out = out.replace(/\s+/g, ' ').trim();
+      // Sirf symbols wali line skip ho jayegi
+      return /[\p{L}\p{N}]/u.test(out) ? out : '';
+    }
+
+    // =========================================================================
+    // APPLICATION STATE
+    // =========================================================================
+    const state = {
+      docType: null, // 'html' | 'pdf'
+      docName: '',
+      docKey: '',
+      pdfDoc: null,
+      currentPage: 1,
+      totalPages: 1,
+      lines: [], // Array of { text, leftPct?, topPct?, widthPct?, heightPct?, isHeading? }
+      currentLineIndex: 0,
+      isPlaying: false,
+      isPaused: false,
+      isFocusMode: false,
+      autoFocusLandscape: localStorage.getItem('swarpath_autofocus') === 'true', // Default OFF (manual Full Screen button control)
+      keepScreenOn: localStorage.getItem('swarpath_keep_screen_on') !== 'false', // Default ON
+      wakeLockSentinel: null,
+      wakeLockActive: false,
+      wakeLockFallbackStream: null,
+      tapFeedbackTimer: null,
+      hintPillTimer: null,
+      viewMode: 'visual', // 'visual' | 'clean'
+      theme: localStorage.getItem('swarpath_theme') || 'cream', // 'cream' | 'light' | 'dark'
+      fontSize: parseInt(localStorage.getItem('swarpath_fontsize') || '18', 10),
+      zoomScale: 1.0,
+      autoNextPage: true,
+      speed: 1.0,
+
+      // Voice Engine Settings
+      engine: localStorage.getItem('swarpath_engine') || 'proxy', // 'free' | 'azure' | 'proxy'
+      freeVoiceURI: localStorage.getItem('swarpath_free_voice') || '',
+      azureKey: localStorage.getItem('swarpath_azure_key') || '',
+      azureRegion: localStorage.getItem('swarpath_azure_region') || 'centralindia',
+      azureEndpoint: localStorage.getItem('swarpath_azure_endpoint') || '',
+      azureVoice: localStorage.getItem('swarpath_azure_voice') || 'hi-IN-SwaraNeural',
+      proxyUrl: localStorage.getItem('swarpath_proxy_url') || 'https://swarpath-tts.vercel.app/tts',
+      proxyToken: localStorage.getItem('swarpath_proxy_token') || '',
+      proxyVoice: localStorage.getItem('swarpath_proxy_voice') || 'hi-IN-SwaraNeural',
+      proxyMethod: localStorage.getItem('swarpath_proxy_method') || 'POST',
+      speechFilter: localStorage.getItem('swarpath_speech_filter') !== 'false',
+
+      // Internal playback helpers
+      voices: [],
+      speechWatchdog: null,
+      activeAudio: null,
+      audioBlobCache: new Map(),
+      playbackSessionId: 0
+    };
+
+    // =========================================================================
+    // DOM ELEMENTS
+    // =========================================================================
+    const el = {
+      fileInput: document.getElementById('doc-file-input'),
+      wakelockVideo: document.getElementById('wakelock-video'),
+      wakelockBadge: document.getElementById('wakelock-badge'),
+      focusExitDot: document.getElementById('focusExitDot'),
+      focusTapOverlay: document.getElementById('focusTapOverlay'),
+      focusTapIcon: document.getElementById('focusTapIcon'),
+      focusTapLabel: document.getElementById('focusTapLabel'),
+      focusHintPill: document.getElementById('focusHintPill'),
+      btnFullscreenTop: document.getElementById('btn-fullscreen-top'),
+      docSubtitle: document.getElementById('doc-title-subtitle'),
+      modeToolbar: document.getElementById('mode-toolbar'),
+      welcomeScreen: document.getElementById('welcome-screen'),
+      loadingSpinner: document.getElementById('loading-spinner'),
+      loadingText: document.getElementById('loading-text'),
+      ocrWarning: document.getElementById('ocr-warning'),
+      ocrWarningTitle: document.getElementById('ocr-warning-title'),
+      ocrWarningMsg: document.getElementById('ocr-warning-msg'),
+
+      tabVisual: document.getElementById('tab-visual'),
+      tabClean: document.getElementById('tab-clean'),
+      fontControls: document.getElementById('font-controls'),
+      pdfControls: document.getElementById('pdf-controls'),
+      fontSizeLabel: document.getElementById('font-size-label'),
+
+      htmlNotesView: document.getElementById('html-notes-view'),
+      htmlNotesStyleSlot: document.getElementById('html-notes-style-slot'),
+      htmlNotesContent: document.getElementById('html-notes-content'),
+      pdfOverlayView: document.getElementById('pdf-overlay-view'),
+      pdfCanvas: document.getElementById('pdf-canvas'),
+      highlightLayer: document.getElementById('highlight-layer'),
+      cleanView: document.getElementById('clean-reader-view'),
+      cleanPageLabel: document.getElementById('clean-page-label'),
+      cleanLinesContainer: document.getElementById('clean-lines-container'),
+
+      playerBar: document.getElementById('player-bar'),
+      progressFill: document.getElementById('progress-fill'),
+      lineCounter: document.getElementById('line-counter'),
+      playbackStatus: document.getElementById('playback-status'),
+      btnPlayPause: document.getElementById('btn-play-pause'),
+      iconPlay: document.getElementById('icon-play'),
+      iconPause: document.getElementById('icon-pause'),
+      btnPrevLine: document.getElementById('btn-prev-line'),
+      btnNextLine: document.getElementById('btn-next-line'),
+      btnStop: document.getElementById('btn-stop'),
+      btnManualFocus: document.getElementById('btn-manual-focus'),
+      speedSelect: document.getElementById('speed-select'),
+
+      pdfSubBar: document.getElementById('pdf-sub-bar'),
+      btnPrevPage: document.getElementById('btn-prev-page'),
+      btnNextPage: document.getElementById('btn-next-page'),
+      pageIndicator: document.getElementById('page-indicator'),
+      chkAutoPage: document.getElementById('chk-auto-page'),
+
+      htmlSubBar: document.getElementById('html-sub-bar'),
+      sectionJumpSelect: document.getElementById('section-jump-select'),
+
+      pasteModal: document.getElementById('paste-modal'),
+      pasteTitleInput: document.getElementById('paste-title-input'),
+      pasteContentInput: document.getElementById('paste-content-input'),
+
+      voiceModal: document.getElementById('voice-modal'),
+      tabEngFree: document.getElementById('tab-eng-free'),
+      tabEngAzure: document.getElementById('tab-eng-azure'),
+      tabEngProxy: document.getElementById('tab-eng-proxy'),
+      panelEngFree: document.getElementById('panel-eng-free'),
+      panelEngAzure: document.getElementById('panel-eng-azure'),
+      panelEngProxy: document.getElementById('panel-eng-proxy'),
+
+      freeVoiceSelect: document.getElementById('free-voice-select'),
+      azureKeyInput: document.getElementById('azure-key-input'),
+      btnToggleAzureKey: document.getElementById('btn-toggle-azure-key'),
+      azureRegionSelect: document.getElementById('azure-region-select'),
+      azureEndpointInput: document.getElementById('azure-endpoint-input'),
+      azureVoiceSelect: document.getElementById('azure-voice-select'),
+      azureTestStatus: document.getElementById('azure-test-status'),
+
+      proxyUrlInput: document.getElementById('proxy-url-input'),
+      proxyVoiceSelect: document.getElementById('proxy-voice-select'),
+      proxyMethodSelect: document.getElementById('proxy-method-select'),
+      proxyTokenInput: document.getElementById('proxy-token-input'),
+      proxyTestStatus: document.getElementById('proxy-test-status'),
+
+      chkSpeechFilter: document.getElementById('chk-speech-filter'),
+      chkKeepScreenOn: document.getElementById('chk-keep-screen-on'),
+      chkAutoFocusPlay: document.getElementById('chk-auto-focus-play'),
+      proVoiceDot: document.getElementById('pro-voice-dot'),
+      engineBadgeDot: document.getElementById('engine-badge-dot'),
+      engineBadgeText: document.getElementById('engine-badge-text'),
+      toastContainer: document.getElementById('toast-container')
+    };
+
+    // =========================================================================
+    // DUAL-LAYER SCREEN ALWAYS-ON (WAKE LOCK API + ANDROID LOCAL VIDEO FALLBACK)
+    // =========================================================================
+    function updateWakeLockUI() {
+      if (state.wakeLockActive) {
+        el.wakelockBadge.classList.remove('hidden');
+        el.wakelockBadge.classList.add('inline-flex');
+      } else {
+        el.wakelockBadge.classList.add('hidden');
+        el.wakelockBadge.classList.remove('inline-flex');
+      }
+    }
+
+    async function acquireWakeLock() {
+      if (!state.keepScreenOn) return;
+
+      // Layer 1: Modern Screen Wake Lock API
+      let primaryAcquired = false;
+      if ('wakeLock' in navigator && navigator.wakeLock) {
+        try {
+          if (!state.wakeLockSentinel) {
+            state.wakeLockSentinel = await navigator.wakeLock.request('screen');
+            state.wakeLockSentinel.addEventListener('release', () => {
+              state.wakeLockSentinel = null;
+              if (!el.wakelockVideo || el.wakelockVideo.paused) {
+                state.wakeLockActive = false;
+                updateWakeLockUI();
+              }
+            });
+          }
+          primaryAcquired = true;
+          state.wakeLockActive = true;
+          updateWakeLockUI();
+        } catch (err) {
+          primaryAcquired = false;
+        }
+      }
+
+      // Layer 2: Fallback silent looping canvas MediaStream video (crucial for Android file:// or content://)
+      if (!primaryAcquired) {
+        try {
+          if (!state.wakeLockFallbackStream) {
+            const c = document.createElement('canvas');
+            c.width = 2;
+            c.height = 2;
+            const ctx = c.getContext('2d');
+            if (ctx) {
+              ctx.fillStyle = '#000000';
+              ctx.fillRect(0, 0, 2, 2);
+            }
+            if (typeof c.captureStream === 'function') {
+              state.wakeLockFallbackStream = c.captureStream(1);
+              el.wakelockVideo.srcObject = state.wakeLockFallbackStream;
+            }
+          }
+          if (el.wakelockVideo.srcObject && el.wakelockVideo.paused) {
+            await el.wakelockVideo.play();
+          }
+          state.wakeLockActive = true;
+          updateWakeLockUI();
+        } catch (_) {
+          // Ignore if autoplay/captureStream is unavailable
+        }
+      }
+    }
+
+    async function releaseWakeLock(force = false) {
+      if (!force && (state.isPlaying || state.isFocusMode)) return;
+
+      if (state.wakeLockSentinel) {
+        try {
+          await state.wakeLockSentinel.release();
+        } catch (_) {}
+        state.wakeLockSentinel = null;
+      }
+
+      if (el.wakelockVideo && !el.wakelockVideo.paused) {
+        try {
+          el.wakelockVideo.pause();
+        } catch (_) {}
+      }
+
+      state.wakeLockActive = false;
+      updateWakeLockUI();
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && state.keepScreenOn && (state.isPlaying || state.isFocusMode)) {
+        acquireWakeLock();
+      }
+    });
+
+    // =========================================================================
+    // DISTRACTION-FREE FULL SCREEN FOCUS MODE + TAP-ANYWHERE TO PLAY/PAUSE
+    // =========================================================================
+    function showFocusTapFeedback(isNowPlaying) {
+      clearTimeout(state.tapFeedbackTimer);
+      if (isNowPlaying) {
+        el.focusTapIcon.innerHTML = '<svg class="w-7 h-7 text-emerald-400" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+        el.focusTapLabel.textContent = 'Reading...';
+      } else {
+        el.focusTapIcon.innerHTML = '<svg class="w-7 h-7 text-amber-400" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
+        el.focusTapLabel.textContent = 'Paused';
+      }
+      el.focusTapOverlay.classList.add('show');
+      state.tapFeedbackTimer = setTimeout(() => {
+        el.focusTapOverlay.classList.remove('show');
+      }, 700);
+    }
+
+    function showFocusHintPill() {
+      clearTimeout(state.hintPillTimer);
+      el.focusHintPill.classList.add('show');
+      state.hintPillTimer = setTimeout(() => {
+        el.focusHintPill.classList.remove('show');
+      }, 2500);
+    }
+
+    async function enterFocusMode() {
+      if (state.lines.length === 0) {
+        showToast('Pehle HTML/PDF upload karein ya Demo load karein.', 'warning');
+        return;
+      }
+      if (state.isFocusMode) return;
+      state.isFocusMode = true;
+      document.body.classList.add('focus-mode');
+
+      // Keep screen awake immediately inside user gesture
+      acquireWakeLock();
+
+      // 1. Request Fullscreen (with Safari/WebKit fallback)
+      try {
+        const docEl = document.documentElement;
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          if (docEl.requestFullscreen) {
+            await docEl.requestFullscreen();
+          } else if (docEl.webkitRequestFullscreen) {
+            await docEl.webkitRequestFullscreen();
+          }
+        }
+      } catch (err) {
+        // Silently continue if fullscreen is blocked by iframe/browser policy
+      }
+
+      // 2. Lock orientation to Landscape (safe try/catch for desktop & restricted browsers)
+      try {
+        if (screen.orientation && typeof screen.orientation.lock === 'function') {
+          await screen.orientation.lock('landscape');
+        }
+      } catch (err) {
+        // Desktop browsers or non-fullscreen contexts may reject orientation lock; ignore safely
+      }
+
+      // Show gentle 2.5s hint if paused
+      if (!state.isPlaying || state.isPaused) {
+        showFocusHintPill();
+      }
+
+      // Center active line smoothly in the new landscape viewport
+      setTimeout(() => highlightActiveLine(true), 220);
+    }
+
+    async function exitFocusMode() {
+      if (!state.isFocusMode) return;
+      state.isFocusMode = false;
+      document.body.classList.remove('focus-mode');
+      el.focusHintPill.classList.remove('show');
+      el.focusTapOverlay.classList.remove('show');
+
+      // 1. Unlock orientation
+      try {
+        if (screen.orientation && typeof screen.orientation.unlock === 'function') {
+          screen.orientation.unlock();
+        }
+      } catch (_) {}
+
+      // 2. Exit Fullscreen if currently active
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+          await document.webkitExitFullscreen();
+        }
+      } catch (_) {}
+
+      releaseWakeLock();
+    }
+
+    // Smart Tap-Anywhere Detection in Full Screen Mode (ignores scrolling/swiping)
+    let focusTapStart = null;
+    document.addEventListener('pointerdown', (e) => {
+      if (!state.isFocusMode) return;
+      if (e.target.closest('#focusExitDot') || e.target.closest('#voice-modal') || e.target.closest('#paste-modal')) {
+        focusTapStart = null;
+        return;
+      }
+      focusTapStart = { x: e.clientX, y: e.clientY, time: Date.now() };
+    }, { passive: true });
+
+    document.addEventListener('pointerup', (e) => {
+      if (!state.isFocusMode || !focusTapStart) return;
+      const dx = e.clientX - focusTapStart.x;
+      const dy = e.clientY - focusTapStart.y;
+      const dt = Date.now() - focusTapStart.time;
+      focusTapStart = null;
+
+      // Ignore scroll/swipe gestures (> 12px movement) or long press
+      if (Math.hypot(dx, dy) > 12 || dt > 450) return;
+
+      el.focusHintPill.classList.remove('show');
+      togglePlayPause();
+      showFocusTapFeedback(state.isPlaying && !state.isPaused);
+    });
+
+    // Listen for Escape key or native browser fullscreen exit
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && state.isFocusMode) {
+        exitFocusMode();
+      }
+    });
+
+    const handleFullscreenChange = () => {
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      if (!isFs && state.isFocusMode) {
+        // User exited fullscreen via system gesture/back button -> restore UI cleanly
+        state.isFocusMode = false;
+        document.body.classList.remove('focus-mode');
+        el.focusHintPill.classList.remove('show');
+        try {
+          if (screen.orientation && typeof screen.orientation.unlock === 'function') {
+            screen.orientation.unlock();
+          }
+        } catch (_) {}
+        releaseWakeLock();
+      }
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+
+    // =========================================================================
+    // THEME & FONT MANAGEMENT
+    // =========================================================================
+    function applyTheme(theme) {
+      state.theme = theme;
+      localStorage.setItem('swarpath_theme', theme);
+      document.body.classList.remove('theme-light', 'theme-dark');
+      if (theme === 'light') document.body.classList.add('theme-light');
+      if (theme === 'dark') document.body.classList.add('theme-dark');
+    }
+
+    function cycleTheme() {
+      const order = ['cream', 'light', 'dark'];
+      const next = order[(order.indexOf(state.theme) + 1) % order.length];
+      applyTheme(next);
+      const names = { cream: 'Warm Paper (Sepia)', light: 'Clean Light', dark: 'Eye-Care Dark' };
+      showToast(`Theme: ${names[next]}`);
+    }
+
+    function applyFontSize() {
+      el.htmlNotesContent.style.fontSize = `${state.fontSize}px`;
+      el.cleanLinesContainer.style.fontSize = `${state.fontSize}px`;
+      el.fontSizeLabel.textContent = `${state.fontSize}px`;
+      localStorage.setItem('swarpath_fontsize', String(state.fontSize));
+    }
+
+    // =========================================================================
+    // VOICE INITIALIZATION (Web Speech API)
+    // =========================================================================
+    function populateFreeVoices() {
+      if (!('speechSynthesis' in window)) {
+        el.freeVoiceSelect.innerHTML = '<option value="">Browser Speech API supported nahi hai</option>';
+        return;
+      }
+
+      const allVoices = window.speechSynthesis.getVoices();
+      if (!allVoices.length) return;
+
+      // Prioritize Google online/network Hindi voices first
+      const hindiVoices = allVoices
+        .filter(v => v.lang.toLowerCase().startsWith('hi'))
+        .sort((a, b) => {
+          const aScore = (/google/i.test(a.name) ? 2 : 0) + (!a.localService ? 1 : 0);
+          const bScore = (/google/i.test(b.name) ? 2 : 0) + (!b.localService ? 1 : 0);
+          return bScore - aScore;
+        });
+
+      const indianEnVoices = allVoices.filter(v => v.lang.toLowerCase() === 'en-in');
+      const otherVoices = allVoices.filter(v => !v.lang.toLowerCase().startsWith('hi') && v.lang.toLowerCase() !== 'en-in');
+      state.voices = [...hindiVoices, ...indianEnVoices, ...otherVoices];
+
+      el.freeVoiceSelect.innerHTML = '';
+
+      if (hindiVoices.length > 0) {
+        const grp = document.createElement('optgroup');
+        grp.label = 'Hindi Voices (Recommended)';
+        hindiVoices.forEach(v => {
+          const opt = document.createElement('option');
+          opt.value = v.voiceURI;
+          const badge = !v.localService ? ' [Online HD]' : '';
+          opt.textContent = `${v.name} (${v.lang})${badge}`;
+          grp.appendChild(opt);
+        });
+        el.freeVoiceSelect.appendChild(grp);
+      }
+
+      if (indianEnVoices.length > 0) {
+        const grp = document.createElement('optgroup');
+        grp.label = 'Indian English Voices';
+        indianEnVoices.forEach(v => {
+          const opt = document.createElement('option');
+          opt.value = v.voiceURI;
+          opt.textContent = `${v.name} (${v.lang})`;
+          grp.appendChild(opt);
+        });
+        el.freeVoiceSelect.appendChild(grp);
+      }
+
+      if (otherVoices.length > 0) {
+        const grp = document.createElement('optgroup');
+        grp.label = 'Other Voices';
+        otherVoices.forEach(v => {
+          const opt = document.createElement('option');
+          opt.value = v.voiceURI;
+          opt.textContent = `${v.name} (${v.lang})`;
+          grp.appendChild(opt);
+        });
+        el.freeVoiceSelect.appendChild(grp);
+      }
+
+      if (state.freeVoiceURI && state.voices.some(v => v.voiceURI === state.freeVoiceURI)) {
+        el.freeVoiceSelect.value = state.freeVoiceURI;
+      } else if (hindiVoices.length > 0) {
+        state.freeVoiceURI = hindiVoices[0].voiceURI;
+        el.freeVoiceSelect.value = state.freeVoiceURI;
+      }
+    }
+
+    if ('speechSynthesis' in window) {
+      populateFreeVoices();
+      window.speechSynthesis.onvoiceschanged = populateFreeVoices;
+    }
+
+    function updateEngineBadges() {
+      if (state.engine === 'azure' && state.azureKey) {
+        el.proVoiceDot.classList.remove('hidden');
+        el.engineBadgeDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        const shortName = state.azureVoice.replace('hi-IN-', '').replace('Neural', '');
+        el.engineBadgeText.textContent = `Azure: ${shortName}`;
+      } else if (state.engine === 'proxy' && state.proxyUrl) {
+        el.proVoiceDot.classList.remove('hidden');
+        el.engineBadgeDot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        el.engineBadgeText.textContent = 'Custom Proxy';
+      } else {
+        el.proVoiceDot.classList.add('hidden');
+        el.engineBadgeDot.className = 'w-2 h-2 rounded-full bg-indigo-500';
+        el.engineBadgeText.textContent = 'Browser Voice';
+      }
+    }
+
+    // =========================================================================
+    // FILE UPLOAD ROUTER (.html, .htm, .txt, .pdf)
+    // =========================================================================
+    async function handleFileUpload(file) {
+      if (!file) return;
+      const lower = file.name.toLowerCase();
+
+      if (lower.endsWith('.pdf') || file.type === 'application/pdf') {
+        await loadPdfFile(file);
+      } else if (lower.endsWith('.html') || lower.endsWith('.htm') || file.type === 'text/html') {
+        const htmlText = await file.text();
+        loadHtmlNotes(htmlText, file.name);
+      } else if (lower.endsWith('.txt') || file.type === 'text/plain') {
+        const plainText = await file.text();
+        loadHtmlNotes(wrapPlainTextAsHtml(plainText, file.name), file.name);
+      } else {
+        showToast('Kripya .html, .pdf, ya .txt file chunein.', 'error');
+      }
+    }
+
+    function wrapPlainTextAsHtml(text, title = 'Hindi Notes') {
+      const paragraphs = text
+        .split(/\r?\n+/)
+        .map(line => line.trim())
+        .filter(Boolean)
+        .map(line => `<p style="margin:0 0 12px;padding:4px 8px;">${escapeHtml(line)}</p>`)
+        .join('\n');
+
+      return `<h1 style="font-size:1.3em;font-weight:700;color:#1e3a8a;margin:0 0 16px;padding:6px 8px;">${escapeHtml(title)}</h1>${paragraphs}`;
+    }
+
+    // =========================================================================
+    // NATIVE HTML NOTES ENGINE (Safe DOMParser + Direct Render)
+    // =========================================================================
+    function loadHtmlNotes(rawHtml, title = 'HTML Notes') {
+      stopPlayback();
+      clearAudioCache();
+      showLoading('HTML Notes taiyar ho rahe hain...');
+
+      state.docType = 'html';
+      state.pdfDoc = null;
+      state.docName = title;
+      state.docKey = makeDocKey(title);
+      state.currentPage = 1;
+      state.totalPages = 1;
+
+      el.docSubtitle.textContent = title;
+      el.welcomeScreen.classList.add('hidden');
+      el.ocrWarning.classList.add('hidden');
+      el.modeToolbar.classList.remove('hidden');
+      el.playerBar.classList.remove('hidden');
+      el.tabVisual.textContent = 'HTML Notes';
+      el.htmlSubBar.classList.remove('hidden');
+      el.pdfSubBar.classList.add('hidden');
+
+      try {
+        const trimmed = rawHtml.trim();
+        const hasTags = /<[a-z][\s\S]*>/i.test(trimmed);
+        const htmlToParse = hasTags ? trimmed : wrapPlainTextAsHtml(trimmed, title);
+
+        const parser = new DOMParser();
+        const parsedDoc = parser.parseFromString(htmlToParse, 'text/html');
+
+        // Strip all <script> tags and inline event handlers for safety
+        parsedDoc.querySelectorAll('script, iframe, object, embed').forEach(n => n.remove());
+        parsedDoc.querySelectorAll('*').forEach(node => {
+          for (const attr of Array.from(node.attributes)) {
+            if (attr.name.toLowerCase().startsWith('on')) {
+              node.removeAttribute(attr.name);
+            }
+          }
+        });
+
+        // Scope safe <style> tags inside #html-notes-content so they don't break app chrome
+        el.htmlNotesStyleSlot.innerHTML = '';
+        parsedDoc.querySelectorAll('style').forEach(st => {
+          const safeCss = st.textContent.replace(/\bbody\b/gi, '#html-notes-content');
+          const styleEl = document.createElement('style');
+          styleEl.textContent = safeCss;
+          el.htmlNotesStyleSlot.appendChild(styleEl);
+        });
+
+        // Inject body content
+        el.htmlNotesContent.innerHTML = parsedDoc.body.innerHTML;
+
+        // Intelligently segment readable blocks
+        const extractedLines = [];
+        const headings = [];
+        const BLOCK_TAGS = new Set(['H1', 'H2', 'H3', 'H4', 'P', 'LI', 'BLOCKQUOTE', 'TR', 'DT', 'DD', 'FIGCAPTION']);
+        const SEMANTIC_CLASSES = ['question', 'option', 'answer', 'explanation', 'trick'];
+
+        function hasBlockDescendant(node) {
+          for (const child of node.children) {
+            if (BLOCK_TAGS.has(child.tagName)) return true;
+            if (child.tagName === 'DIV' || child.tagName === 'SECTION' || child.tagName === 'ARTICLE' || child.tagName === 'UL' || child.tagName === 'OL' || child.tagName === 'TABLE') {
+              if (child.textContent.trim().length > 0) return true;
+            }
+          }
+          return false;
+        }
+
+        function traverse(node) {
+          if (!node || node.nodeType !== 1) return;
+          const tag = node.tagName;
+          if (tag === 'STYLE' || tag === 'SCRIPT' || tag === 'SVG') return;
+
+          const hasSemanticClass = SEMANTIC_CLASSES.some(cls => node.classList.contains(cls));
+          const isLeafBlock =
+            BLOCK_TAGS.has(tag) ||
+            (hasSemanticClass && !hasBlockDescendant(node)) ||
+            ((tag === 'DIV' || tag === 'SECTION' || tag === 'HEADER') && !hasBlockDescendant(node));
+
+          if (isLeafBlock) {
+            const text = node.textContent.replace(/\s+/g, ' ').trim();
+            if (text.length > 0) {
+              const idx = extractedLines.length;
+              const isHeading =
+                /^H[1-3]$/.test(tag) ||
+                /^(प्रश्न|खंड|भाग|अध्याय|PYQ|मूल PYQ)/i.test(text);
+
+              node.setAttribute('data-line-index', String(idx));
+              node.classList.add('swar-line');
+              node.addEventListener('click', (e) => {
+                if (state.isFocusMode) return; // In Full Screen, tap-anywhere controls Play/Pause
+                e.stopPropagation();
+                jumpToLine(idx);
+              });
+
+              extractedLines.push({ text, isHeading });
+              if (isHeading) {
+                headings.push({ idx, label: text.length > 52 ? text.slice(0, 52) + '…' : text });
+              }
+            }
+            return;
+          }
+
+          for (const child of node.children) {
+            traverse(child);
+          }
+        }
+
+        traverse(el.htmlNotesContent);
+        state.lines = extractedLines;
+
+        // Populate Section Jump dropdown
+        el.sectionJumpSelect.innerHTML = `<option value="">Section Jump (${headings.length})</option>`;
+        headings.forEach(h => {
+          const opt = document.createElement('option');
+          opt.value = String(h.idx);
+          opt.textContent = h.label;
+          el.sectionJumpSelect.appendChild(opt);
+        });
+
+        // Auto-resume saved reading position
+        const saved = loadReadingPosition(state.docKey);
+        if (saved && typeof saved.line === 'number' && saved.line > 0 && saved.line < state.lines.length) {
+          state.currentLineIndex = saved.line;
+          showToast(`Line ${saved.line + 1} se resume kiya gaya`, 'info');
+        } else {
+          state.currentLineIndex = 0;
+        }
+
+        renderCleanReader();
+        updateProgressUI();
+        hideLoading();
+        setViewMode('visual');
+        highlightActiveLine(saved && saved.line > 0);
+      } catch (err) {
+        console.error('HTML Parse Error:', err);
+        hideLoading();
+        showToast('HTML notes parse karne mein samasya aayi.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // PDF OVERLAY ENGINE (PDF.js 3.11.174)
+    // =========================================================================
+    async function loadPdfFile(file) {
+      stopPlayback();
+      clearAudioCache();
+      showLoading('PDF load ho rahi hai...');
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+        state.pdfDoc = await loadingTask.promise;
+        state.docType = 'pdf';
+        state.docName = file.name;
+        state.docKey = makeDocKey(file.name);
+        state.totalPages = state.pdfDoc.numPages;
+
+        el.docSubtitle.textContent = file.name;
+        el.welcomeScreen.classList.add('hidden');
+        el.modeToolbar.classList.remove('hidden');
+        el.playerBar.classList.remove('hidden');
+        el.tabVisual.textContent = 'PDF Overlay';
+        el.pdfSubBar.classList.remove('hidden');
+        el.htmlSubBar.classList.add('hidden');
+
+        const saved = loadReadingPosition(state.docKey);
+        const startPage = saved && saved.page >= 1 && saved.page <= state.totalPages ? saved.page : 1;
+        const startLine = saved && typeof saved.line === 'number' ? saved.line : 0;
+
+        await loadPdfPage(startPage, startLine);
+        setViewMode('visual');
+        if (saved && (startPage > 1 || startLine > 0)) {
+          showToast(`Page ${startPage}, Line ${startLine + 1} se resume kiya gaya`, 'info');
+        } else {
+          showToast(`PDF loaded (${state.totalPages} pages)`, 'success');
+        }
+      } catch (err) {
+        console.error('PDF Load Error:', err);
+        hideLoading();
+        showToast('PDF load karne mein samasya aayi.', 'error');
+      }
+    }
+
+    async function loadPdfPage(pageNum, initialLine = 0) {
+      if (state.docType !== 'pdf' || !state.pdfDoc || pageNum < 1 || pageNum > state.totalPages) return;
+
+      stopPlayback();
+      showLoading(`Page ${pageNum} render ho raha hai...`);
+      state.currentPage = pageNum;
+
+      try {
+        const page = await state.pdfDoc.getPage(pageNum);
+        const unscaledViewport = page.getViewport({ scale: 1.0 });
+        const containerWidth = Math.min(window.innerWidth - 32, 860);
+        const fitScale = containerWidth / unscaledViewport.width;
+        const renderScale = Math.max(1.25, fitScale * state.zoomScale);
+        const viewport = page.getViewport({ scale: renderScale });
+
+        const canvas = el.pdfCanvas;
+        const ctx = canvas.getContext('2d');
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.floor(viewport.width * dpr);
+        canvas.height = Math.floor(viewport.height * dpr);
+        canvas.style.width = `${Math.floor(viewport.width)}px`;
+        canvas.style.height = `${Math.floor(viewport.height)}px`;
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        await page.render({ canvasContext: ctx, viewport }).promise;
+
+        const textContent = await page.getTextContent();
+        state.lines = extractLinesFromTextContent(textContent, viewport);
+        state.currentLineIndex = Math.min(initialLine, Math.max(0, state.lines.length - 1));
+
+        checkOcrOrLegacyWarning(state.lines);
+        renderCleanReader();
+        renderOverlayHitboxes();
+        updatePageControls();
+        updateProgressUI();
+        hideLoading();
+        highlightActiveLine(false);
+      } catch (err) {
+        console.error('Page Render Error:', err);
+        hideLoading();
+        showToast('Page render karne mein error aaya.', 'error');
+      }
+    }
+
+    function extractLinesFromTextContent(textContent, viewport) {
+      const items = [];
+      for (const item of textContent.items) {
+        if (!item.str || !item.str.trim()) continue;
+        const tx = pdfjsLib.Util.transform(viewport.transform, item.transform);
+        const x = tx[4];
+        const y = tx[5];
+        const fontHeight = Math.hypot(tx[2], tx[3]) || Math.abs(tx[3]) || 14;
+        const width = (item.width || 0) * viewport.scale;
+
+        items.push({ str: item.str, x, y, width: Math.max(width, fontHeight * 0.4), height: fontHeight });
+      }
+
+      if (items.length === 0) return [];
+      items.sort((a, b) => a.y - b.y);
+
+      const rawLines = [];
+      for (const item of items) {
+        let matchedLine = null;
+        for (const line of rawLines) {
+          const tolerance = Math.max(7, line.avgHeight * 0.48);
+          if (Math.abs(item.y - line.baselineY) <= tolerance) {
+            matchedLine = line;
+            break;
+          }
+        }
+        if (matchedLine) {
+          matchedLine.items.push(item);
+          matchedLine.baselineY = (matchedLine.baselineY * (matchedLine.items.length - 1) + item.y) / matchedLine.items.length;
+          matchedLine.avgHeight = (matchedLine.avgHeight * (matchedLine.items.length - 1) + item.height) / matchedLine.items.length;
+        } else {
+          rawLines.push({ baselineY: item.y, avgHeight: item.height, items: [item] });
+        }
+      }
+
+      rawLines.sort((a, b) => a.baselineY - b.baselineY);
+
+      const finalLines = [];
+      for (const line of rawLines) {
+        line.items.sort((a, b) => a.x - b.x);
+        let text = '';
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+
+        for (let i = 0; i < line.items.length; i++) {
+          const curr = line.items[i];
+          if (i === 0) {
+            text = curr.str;
+          } else {
+            const prev = line.items[i - 1];
+            const gap = curr.x - (prev.x + prev.width);
+            if (gap > curr.height * 0.16 && !text.endsWith(' ') && !curr.str.startsWith(' ')) {
+              text += ' ' + curr.str;
+            } else {
+              text += curr.str;
+            }
+          }
+          minX = Math.min(minX, curr.x);
+          maxX = Math.max(maxX, curr.x + curr.width);
+          minY = Math.min(minY, curr.y - curr.height * 0.92);
+          maxY = Math.max(maxY, curr.y + curr.height * 0.28);
+        }
+
+        const cleanText = cleanDevanagariSpacing(text);
+        if (!cleanText) continue;
+
+        const padX = 4, padY = 2;
+        finalLines.push({
+          text: cleanText,
+          leftPct: Math.max(0, ((minX - padX) / viewport.width) * 100),
+          topPct: Math.max(0, ((minY - padY) / viewport.height) * 100),
+          widthPct: Math.min(100, ((maxX - minX + padX * 2) / viewport.width) * 100),
+          heightPct: Math.min(100, ((maxY - minY + padY * 2) / viewport.height) * 100)
+        });
+      }
+      return finalLines;
+    }
+
+    function checkOcrOrLegacyWarning(lines) {
+      if (lines.length === 0) {
+        el.ocrWarningTitle.textContent = 'Yeh Scanned PDF Page Lag Raha Hai';
+        el.ocrWarningMsg.textContent = 'Is page par selectable text nahi mila. 100% shuddh Hindi ke liye HTML Notes format use karein.';
+        el.ocrWarning.classList.remove('hidden');
+        return;
+      }
+      const sampleText = lines.slice(0, 15).map(l => l.text).join(' ');
+      const devanagariMatches = (sampleText.match(/[\u0900-\u097F]/g) || []).length;
+      const weirdSymbolMatches = (sampleText.match(/[{}[\]|~`^\\<>@#$%*+=_]/g) || []).length;
+
+      if (devanagariMatches === 0 && weirdSymbolMatches > sampleText.length * 0.08 && sampleText.length > 40) {
+        el.ocrWarningTitle.textContent = 'Legacy Font (Kruti Dev / Chanakya) Detect Hua';
+        el.ocrWarningMsg.textContent = 'Is PDF mein purane non-Unicode Hindi font ka use hua hai. Sahi Hindi audio ke liye HTML Notes use karein.';
+        el.ocrWarning.classList.remove('hidden');
+      } else {
+        el.ocrWarning.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // VIEW RENDERING & SYNCHRONIZED HIGHLIGHTING
+    // =========================================================================
+    function renderCleanReader() {
+      el.cleanPageLabel.textContent = state.docType === 'html'
+        ? `${state.docName} • ${state.lines.length} lines`
+        : `Page ${state.currentPage} of ${state.totalPages} (${state.lines.length} lines)`;
+
+      el.cleanLinesContainer.innerHTML = '';
+      if (state.lines.length === 0) {
+        el.cleanLinesContainer.innerHTML = '<p class="text-center text-muted py-10 text-base">Is page par koi readable text nahi mila.</p>';
+        return;
+      }
+
+      state.lines.forEach((line, idx) => {
+        const div = document.createElement('div');
+        div.id = `clean-line-${idx}`;
+        div.className = `swar-line px-3.5 py-2.5 select-text flex items-start gap-3 ${line.isHeading ? 'font-bold text-indigo-700 dark:text-indigo-300' : ''}`;
+        div.innerHTML = `
+          <span class="text-xs font-mono text-muted opacity-60 mt-1.5 shrink-0 w-6 text-right">${idx + 1}</span>
+          <span class="flex-1">${escapeHtml(line.text)}</span>
+        `;
+        div.addEventListener('click', () => {
+          if (state.isFocusMode) return;
+          jumpToLine(idx);
+        });
+        el.cleanLinesContainer.appendChild(div);
+      });
+    }
+
+    function renderOverlayHitboxes() {
+      el.highlightLayer.innerHTML = '';
+      state.lines.forEach((line, idx) => {
+        const box = document.createElement('div');
+        box.id = `overlay-line-${idx}`;
+        box.className = 'pdf-hitbox';
+        box.style.left = `${line.leftPct}%`;
+        box.style.top = `${line.topPct}%`;
+        box.style.width = `${line.widthPct}%`;
+        box.style.height = `${line.heightPct}%`;
+        box.title = `Line ${idx + 1}: Click to read from here`;
+        box.addEventListener('click', (e) => {
+          if (state.isFocusMode) return;
+          e.stopPropagation();
+          jumpToLine(idx);
+        });
+        el.highlightLayer.appendChild(box);
+      });
+    }
+
+    function highlightActiveLine(shouldScroll = true) {
+      const idx = state.currentLineIndex;
+      updatePencil();
+
+      // 1. Clean Reader Highlight
+      el.cleanLinesContainer.querySelectorAll('.active-line').forEach(n => n.classList.remove('active-line'));
+      const cleanNode = document.getElementById(`clean-line-${idx}`);
+      if (cleanNode) {
+        cleanNode.classList.add('active-line');
+        if (shouldScroll && state.viewMode === 'clean') {
+          cleanNode.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+
+      // 2. HTML Notes Highlight
+      if (state.docType === 'html') {
+        el.htmlNotesContent.querySelectorAll('.active-line').forEach(n => n.classList.remove('active-line'));
+        const activeHtmlNode = el.htmlNotesContent.querySelector(`[data-line-index="${idx}"]`);
+        if (activeHtmlNode) {
+          activeHtmlNode.classList.add('active-line');
+          if (shouldScroll && state.viewMode === 'visual') {
+            activeHtmlNode.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }
+      }
+
+      // 3. PDF Overlay Highlight
+      if (state.docType === 'pdf') {
+        el.highlightLayer.querySelectorAll('.active-overlay').forEach(n => n.classList.remove('active-overlay'));
+        const overlayNode = document.getElementById(`overlay-line-${idx}`);
+        if (overlayNode) {
+          overlayNode.classList.add('active-overlay');
+          if (shouldScroll && state.viewMode === 'visual') {
+            overlayNode.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }
+      }
+
+      prepareWords();
+      updateProgressUI();
+      saveReadingPosition();
+    }
+
+    function setViewMode(mode) {
+      state.viewMode = mode;
+
+      if (mode === 'clean') {
+        el.tabClean.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-indigo-600 text-white shadow-sm';
+        el.tabVisual.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-muted hover:text-current';
+        el.fontControls.classList.remove('hidden');
+        el.pdfControls.classList.add('hidden');
+        el.cleanView.classList.remove('hidden');
+        el.htmlNotesView.classList.add('hidden');
+        el.pdfOverlayView.classList.add('hidden');
+      } else {
+        el.tabVisual.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-indigo-600 text-white shadow-sm';
+        el.tabClean.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-muted hover:text-current';
+        el.cleanView.classList.add('hidden');
+
+        if (state.docType === 'html') {
+          el.htmlNotesView.classList.remove('hidden');
+          el.pdfOverlayView.classList.add('hidden');
+          el.fontControls.classList.remove('hidden');
+          el.pdfControls.classList.add('hidden');
+        } else {
+          el.pdfOverlayView.classList.remove('hidden');
+          el.htmlNotesView.classList.add('hidden');
+          el.pdfControls.classList.remove('hidden');
+          el.fontControls.classList.add('hidden');
+        }
+      }
+
+      highlightActiveLine(true);
+    }
+
+    function updateProgressUI() {
+      const total = state.lines.length;
+      const current = total > 0 ? state.currentLineIndex + 1 : 0;
+      el.lineCounter.textContent = `Line ${current} / ${total}`;
+      const pct = total > 0 ? (current / total) * 100 : 0;
+      el.progressFill.style.width = `${pct}%`;
+    }
+
+    function updatePageControls() {
+      el.pageIndicator.textContent = `Page ${state.currentPage} / ${state.totalPages}`;
+      el.btnPrevPage.disabled = state.currentPage <= 1;
+      el.btnNextPage.disabled = state.currentPage >= state.totalPages;
+    }
+
+    function updatePlayPauseIcons() {
+      if (state.isPlaying && !state.isPaused) {
+        el.iconPlay.classList.add('hidden');
+        el.iconPause.classList.remove('hidden');
+      } else {
+        el.iconPlay.classList.remove('hidden');
+        el.iconPause.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // PLAYBACK ENGINE (Browser Speech + Azure Neural Direct API + Custom Proxy)
+    // =========================================================================
+    function jumpToLine(index) {
+      if (index < 0 || index >= state.lines.length) return;
+      state.currentLineIndex = index;
+      cancelCurrentAudioOnly();
+      state.isPlaying = true;
+      state.isPaused = false;
+      acquireWakeLock();
+      updatePlayPauseIcons();
+      speakCurrentLine();
+    }
+
+    function togglePlayPause() {
+      if (state.lines.length === 0) {
+        showToast('Pehle Demo load karein ya HTML/PDF upload karein.', 'warning');
+        return;
+      }
+
+      if (!state.isPlaying) {
+        state.isPlaying = true;
+        state.isPaused = false;
+        acquireWakeLock();
+        updatePlayPauseIcons();
+        if (state.autoFocusLandscape && !state.isFocusMode) {
+          enterFocusMode();
+        }
+        speakCurrentLine();
+      } else if (!state.isPaused) {
+        state.isPaused = true;
+        if (state.activeAudio) {
+          state.activeAudio.pause();
+        } else if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+        clearTimeout(state.speechWatchdog);
+        el.playbackStatus.textContent = 'Paused';
+        updatePlayPauseIcons();
+        releaseWakeLock();
+      } else {
+        state.isPaused = false;
+        acquireWakeLock();
+        updatePlayPauseIcons();
+        if (state.autoFocusLandscape && !state.isFocusMode) {
+          enterFocusMode();
+        }
+        if (state.activeAudio) {
+          el.playbackStatus.textContent = 'Playing...';
+          state.activeAudio.play().catch(() => speakCurrentLine());
+        } else {
+          speakCurrentLine();
+        }
+      }
+    }
+
+    function stopPlayback() {
+      state.playbackSessionId++;
+      state.isPlaying = false;
+      state.isPaused = false;
+      cancelCurrentAudioOnly();
+      el.playbackStatus.textContent = 'Ready';
+      updatePlayPauseIcons();
+      releaseWakeLock();
+    }
+
+    function cancelCurrentAudioOnly() {
+      clearTimeout(state.speechWatchdog);
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      if (state.activeAudio) {
+        state.activeAudio.pause();
+        state.activeAudio.onended = null;
+        state.activeAudio.onerror = null;
+        state.activeAudio.onplaying = null;
+        state.activeAudio.ontimeupdate = null;
+        state.activeAudio = null;
+      }
+    }
+
+    function speakCurrentLine() {
+      if (!state.isPlaying || state.isPaused) return;
+
+      if (state.currentLineIndex >= state.lines.length) {
+        handleDocumentOrPageFinished();
+        return;
+      }
+
+      if (state.activeAudio) cancelCurrentAudioOnly();
+      highlightActiveLine(true);
+      const sessionId = ++state.playbackSessionId;
+      const speechText = prepareSpeechText(state.lines[state.currentLineIndex].text);
+
+      if (!speechText) {
+        state.currentLineIndex++;
+        speakCurrentLine();
+        return;
+      }
+
+      if (state.engine === 'azure' && state.azureKey) {
+        speakWithAudioFetcher('azure', speechText, state.currentLineIndex, sessionId);
+      } else if (state.engine === 'proxy' && state.proxyUrl) {
+        speakWithAudioFetcher('proxy', speechText, state.currentLineIndex, sessionId);
+      } else {
+        speakWithWebSpeech(speechText, sessionId);
+      }
+    }
+
+    // --- Engine 1: Free Browser Web Speech API ---
+    // Lambi line ko chhote tukdon mein todta hai (Android lambe text par chup ho jata hai)
+    function splitForSpeech(text, max = 140) {
+      const chunks = [];
+      let current = '';
+      text.split(' ').forEach(word => {
+        if (current && (current.length + word.length + 1 > max ||
+            (/[।.?!;:]$/.test(current) && current.length > 60))) {
+          chunks.push(current);
+          current = word;
+        } else {
+          current = current ? `${current} ${word}` : word;
+        }
+      });
+      if (current) chunks.push(current);
+      return chunks;
+    }
+
+    function speakWithWebSpeech(text, sessionId) {
+      if (!('speechSynthesis' in window)) {
+        showToast('Aapka browser Speech API support nahi karta.', 'error');
+        stopPlayback();
+        return;
+      }
+
+      el.playbackStatus.textContent = 'Playing';
+      const chunks = splitForSpeech(text);
+      const alive = () => sessionId === state.playbackSessionId && state.isPlaying && !state.isPaused;
+      let offset = 0;
+
+      const playChunk = (n, attempt) => {
+        if (!alive()) return;
+        if (n >= chunks.length) {
+          state.currentLineIndex++;
+          speakCurrentLine();
+          return;
+        }
+        const part = chunks[n];
+        const base = offset;
+        const u = new SpeechSynthesisUtterance(part);
+        state.currentUtterance = u; // reference na rakho to onend kabhi-kabhi gum ho jata hai
+        u.lang = 'hi-IN';
+        u.rate = state.speed;
+        const voice = state.voices.find(v => v.voiceURI === state.freeVoiceURI);
+        if (voice) u.voice = voice;
+
+        let done = false;
+        let started = 0;
+        const finish = (retry) => {
+          if (done || !alive()) return;
+          done = true;
+          clearTimeout(state.speechWatchdog);
+          if (retry && attempt < 1) {
+            window.speechSynthesis.cancel();
+            playChunk(n, attempt + 1);
+            return;
+          }
+          offset = base + part.length + 1;
+          playChunk(n + 1, 0);
+        };
+        const limit = (ms, retry) => {
+          clearTimeout(state.speechWatchdog);
+          state.speechWatchdog = setTimeout(() => {
+            if (done || !alive()) return;
+            window.speechSynthesis.cancel();
+            finish(retry);
+          }, ms);
+        };
+
+        u.onstart = () => {
+          if (done || !alive()) return;
+          started = Date.now();
+          limit(part.length * 160 / state.speed + 4000, false); // khatam hone ki hadd
+          followWords(() => (base + (Date.now() - started) / 80 * state.speed) / text.length);
+        };
+        u.onboundary = (e) => {
+          if (done || !alive() || (e.name && e.name !== 'word')) return;
+          stopWords();
+          markWord((text.slice(0, base + e.charIndex).match(/\S*[\p{L}\p{N}]\S*/gu) || []).length);
+        };
+        u.onend = () => {
+          if (started && alive()) learnSpeed(part.length, (Date.now() - started) / 1000);
+          finish(false);
+        };
+        u.onerror = () => finish(true);
+
+        limit(5000, true); // 5 second mein shuru na ho to dobara
+        window.speechSynthesis.speak(u);
+      };
+
+      window.speechSynthesis.cancel();
+      // cancel ke turant baad speak karne se Android aawaz kha jata hai
+      setTimeout(() => playChunk(0, 0), 120);
+    }
+
+    // --- Engine 2: Microsoft Azure Neural Direct REST API ---
+    function getAzureEndpointUrl(region, customEndpoint) {
+      if (customEndpoint && customEndpoint.trim()) {
+        return customEndpoint.trim();
+      }
+      const reg = (region && region !== 'custom' ? region : 'centralindia').trim();
+      return `https://${reg}.tts.speech.microsoft.com/cognitiveservices/v1`;
+    }
+
+    async function fetchAzureAudioBlob(text, lineIdx, overrides = null) {
+      const key = (overrides?.key ?? state.azureKey).trim();
+      const region = overrides?.region ?? state.azureRegion;
+      const customEp = overrides?.endpoint ?? state.azureEndpoint;
+      const voice = overrides?.voice ?? state.azureVoice;
+      const speed = overrides?.speed ?? 1;
+
+      const cacheKey = `azure_${state.currentPage}_${lineIdx}_${speed}_${voice}`;
+      if (!overrides && state.audioBlobCache.has(cacheKey)) {
+        return state.audioBlobCache.get(cacheKey);
+      }
+
+      const ratePct = Math.round((speed - 1) * 100);
+      const rateStr = `${ratePct >= 0 ? '+' : ''}${ratePct}%`;
+      const safeXmlText = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+      const ssml = `<speak version='1.0' xml:lang='hi-IN'><voice xml:lang='hi-IN' name='${voice}'><prosody rate='${rateStr}'>${safeXmlText}</prosody></voice></speak>`;
+      const endpoint = getAzureEndpointUrl(region, customEp);
+
+      const res = await fetchWithTimeout(endpoint, {
+        method: 'POST',
+        headers: {
+          'Ocp-Apim-Subscription-Key': key,
+          'Content-Type': 'application/ssml+xml',
+          'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3'
+        },
+        body: ssml
+      });
+
+      if (!res.ok) {
+        if (res.status === 401 || res.status === 403) {
+          throw new Error('401 Unauthorized: Azure API Key ya Region galat hai.');
+        }
+        throw new Error(`Azure TTS Error (HTTP ${res.status})`);
+      }
+
+      const blob = await res.blob();
+      if (blob.size < 200 || /json|text|html/i.test(blob.type)) throw new Error('Server se awaaz nahi aayi');
+      const url = URL.createObjectURL(blob);
+      if (!overrides) state.audioBlobCache.set(cacheKey, url);
+      return url;
+    }
+
+    // --- Engine 3: Custom TTS Proxy (Free Edge-TTS / Worker) ---
+    async function fetchProxyAudioBlob(text, lineIdx, overrides = null) {
+      const baseUrl = (overrides?.url ?? state.proxyUrl).trim();
+      const token = (overrides?.token ?? state.proxyToken).trim();
+      const voice = overrides?.voice ?? state.proxyVoice;
+      const method = overrides?.method ?? state.proxyMethod;
+      const speed = overrides?.speed ?? 1;
+
+      const cacheKey = `proxy_${state.currentPage}_${lineIdx}_${speed}_${voice}`;
+      if (!overrides && state.audioBlobCache.has(cacheKey)) {
+        return state.audioBlobCache.get(cacheKey);
+      }
+
+      const ratePct = Math.round((speed - 1) * 100);
+      const rateStr = `${ratePct >= 0 ? '+' : ''}${ratePct}%`;
+      const headers = {};
+      if (token) {
+        headers['Authorization'] = token.startsWith('Bearer ') ? token : `Bearer ${token}`;
+        headers['X-API-Key'] = token;
+      }
+
+      let res;
+      if (method === 'GET') {
+        const sep = baseUrl.includes('?') ? '&' : '?';
+        const url = `${baseUrl}${sep}text=${encodeURIComponent(text)}&voice=${encodeURIComponent(voice)}&rate=${encodeURIComponent(rateStr)}`;
+        res = await fetchWithTimeout(url, { method: 'GET', headers });
+      } else {
+        headers['Content-Type'] = 'application/json';
+        res = await fetchWithTimeout(baseUrl, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ text, voice, rate: rateStr })
+        });
+      }
+
+      if (!res.ok) {
+        throw new Error(`Proxy TTS Error (HTTP ${res.status})`);
+      }
+
+      const blob = await res.blob();
+      if (blob.size < 200 || /json|text|html/i.test(blob.type)) throw new Error('Server se awaaz nahi aayi');
+      const url = URL.createObjectURL(blob);
+      if (!overrides) state.audioBlobCache.set(cacheKey, url);
+      return url;
+    }
+
+    // Unified Blob Player: time limit, retry, pre-fetch, browser voice backup
+    const audioPlayer = new Audio(); // ek hi player, har line par naya nahi
+    const pendingAudio = new Map();
+    let failCount = 0;
+    let serverRestUntil = 0;
+    let audioGeneration = 0;
+
+    async function fetchWithTimeout(url, options, ms = 12000) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), ms);
+      try {
+        const res = await fetch(url, { ...options, signal: ctrl.signal });
+        const body = await res.blob(); // poori file aane tak time limit chalu rahe
+        return { ok: res.ok, status: res.status, blob: async () => body };
+      } catch (err) {
+        if (err.name === 'AbortError') throw new Error('Server ne time par jawab nahi diya');
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    // Ek line ki request ek hi baar jaati hai; fail ho to ek baar dobara
+    function getLineAudio(engineType, text, lineIdx) {
+      const fetcher = engineType === 'azure' ? fetchAzureAudioBlob : fetchProxyAudioBlob;
+      const id = `${audioGeneration}_${engineType}_${state.currentPage}_${lineIdx}_${state.speed}`;
+      if (pendingAudio.has(id)) return pendingAudio.get(id);
+      const job = fetcher(text, lineIdx)
+        .finally(() => pendingAudio.delete(id));
+      pendingAudio.set(id, job);
+      return job;
+    }
+
+    let feedEngine = '';      // khali = download band
+    let feeding = 0;
+    let feedWaitUntil = 0;
+    const failedLines = new Map();
+
+    function audioKey(engineType, lineIdx) {
+      const voice = engineType === 'azure' ? state.azureVoice : state.proxyVoice;
+      return `${engineType}_${state.currentPage}_${lineIdx}_1_${voice}`;
+    }
+
+    // Abhi wali line se aage ki saari awaaz pehle se taiyar karta rehta hai
+    function feedAudio() {
+      if (!feedEngine || feedEngine !== state.engine) return;
+      for (let i = state.currentLineIndex; i < state.lines.length && feeding < 2; i++) {
+        if (Date.now() < feedWaitUntil) return;
+        const key = audioKey(feedEngine, i);
+        if (state.audioBlobCache.has(key) || (failedLines.get(key) || 0) > Date.now()) continue;
+        const text = prepareSpeechText(state.lines[i].text);
+        const id = `${audioGeneration}_${feedEngine}_${state.currentPage}_${i}_${state.speed}`;
+        if (!text || pendingAudio.has(id)) continue;
+        feeding++;
+        const generation = audioGeneration;
+        getLineAudio(feedEngine, text, i)
+          .then(() => failedLines.delete(key))
+          .catch(() => {
+            if (generation !== audioGeneration) return;
+            failedLines.set(key, Date.now() + 30000); // 30 sec baad phir
+            feedWaitUntil = Date.now() + 3000;        // server ko saans lene do
+          })
+          .finally(() => { feeding--; feedAudio(); });
+      }
+    }
+    setInterval(feedAudio, 500);
+
+    function readyStatus() {
+      if (!feedEngine || feedEngine !== state.engine) return '';
+      let total = 0, ready = 0;
+      state.lines.forEach((line, i) => {
+        if (!prepareSpeechText(line.text)) return;
+        total++;
+        if (state.audioBlobCache.has(audioKey(feedEngine, i))) ready++;
+      });
+      return ready === total ? '✅ awaaz poori taiyar' : `⬇ awaaz ${ready}/${total}`;
+    }
+
+    async function speakWithAudioFetcher(engineType, text, lineIdx, sessionId) {
+      const label = engineType === 'azure' ? 'Azure' : 'Proxy';
+      if (Date.now() < serverRestUntil && !state.audioBlobCache.has(audioKey(engineType, lineIdx))) {
+        speakWithWebSpeech(text, sessionId);
+        return;
+      }
+      el.playbackStatus.textContent = `Loading ${label}...`;
+      const stale = () => sessionId !== state.playbackSessionId || !state.isPlaying || state.isPaused;
+
+      let failed = false;
+      const useBackup = (reason) => {
+        if (failed || stale()) return;
+        failed = true;
+        clearTimeout(state.speechWatchdog);
+        audioPlayer.pause();
+        state.activeAudio = null;
+        if (++failCount >= 2) {
+          serverRestUntil = Date.now() + 20000; // 20 sec baad server phir try hoga
+          failCount = 0;
+        }
+        showToast(`${reason}. Abhi phone ki awaaz chalegi.`, 'warning');
+        speakWithWebSpeech(text, sessionId);
+      };
+
+      try {
+        const current = getLineAudio(engineType, text, lineIdx);
+        feedEngine = engineType;
+        feedAudio();
+        const audioUrl = await current;
+        if (stale()) return;
+
+        audioPlayer.src = audioUrl;
+        audioPlayer.defaultPlaybackRate = state.speed;
+        audioPlayer.playbackRate = state.speed;
+        state.activeAudio = audioPlayer;
+
+        // Awaaz 8 second tak aage na badhe to backup
+        const watch = () => {
+          clearTimeout(state.speechWatchdog);
+          state.speechWatchdog = setTimeout(() => useBackup('Awaaz atak gayi'), 8000);
+        };
+        audioPlayer.onplaying = () => {
+          watch();
+          // aakhir ki khamoshi (~0.7s) ko chhod kar
+          followWords(() => (audioPlayer.currentTime - 0.1) / Math.max(0.5, (audioPlayer.duration || 1) - 0.8));
+        };
+        audioPlayer.ontimeupdate = () => { if (!audioPlayer.paused) watch(); };
+        audioPlayer.onended = () => {
+          clearTimeout(state.speechWatchdog);
+          if (stale()) return;
+          failCount = 0;
+          learnSpeed(text.length, audioPlayer.duration / state.speed);
+          state.currentLineIndex++;
+          speakCurrentLine();
+        };
+        audioPlayer.onerror = () => useBackup(`${label} ki awaaz nahi chali`);
+
+        watch();
+        await audioPlayer.play();
+        if (sessionId !== state.playbackSessionId || failed) return;
+        el.playbackStatus.textContent = `Playing (${label})`;
+      } catch (err) {
+        console.error(`${label} TTS Error:`, err);
+        useBackup(err.message);
+      }
+    }
+
+    function clearAudioCache() {
+      for (const url of state.audioBlobCache.values()) {
+        URL.revokeObjectURL(url);
+      }
+      state.audioBlobCache.clear();
+      audioGeneration++;
+      pendingAudio.clear();
+      failedLines.clear();
+      feedEngine = '';
+      serverRestUntil = 0;
+      failCount = 0;
+    }
+
+    async function handleDocumentOrPageFinished() {
+      if (state.docType === 'pdf' && state.autoNextPage && state.currentPage < state.totalPages) {
+        await loadPdfPage(state.currentPage + 1, 0);
+        if (state.lines.length > 0) {
+          state.isPlaying = true;
+          state.isPaused = false;
+          updatePlayPauseIcons();
+          speakCurrentLine();
+        }
+      } else {
+        stopPlayback();
+        if (state.isFocusMode) exitFocusMode();
+        state.currentLineIndex = 0;
+        highlightActiveLine(false);
+        showToast('Poora padh liya gaya!', 'success');
+      }
+    }
+
+    // Aakhri pehra: 30 second tak kuch aage na badhe to khud dobara chalao
+    let lastSign = '';
+    let quietSeconds = 0;
+    let stuckLine = -1;
+    setInterval(() => {
+      if (!state.isPlaying || state.isPaused) { quietSeconds = 0; return; }
+      const word = document.querySelector('.swar-word.active-word');
+      const sign = `${state.currentLineIndex}|${word ? [...word.parentNode.childNodes].indexOf(word) + word.textContent : ''}|${state.activeAudio ? Math.floor(state.activeAudio.currentTime) : ''}`;
+      quietSeconds = sign === lastSign ? quietSeconds + 1 : 0;
+      lastSign = sign;
+      if (quietSeconds < 30) return;
+      quietSeconds = 0;
+      const line = state.currentLineIndex;
+      const again = stuckLine === line;
+      stuckLine = line;
+      showToast(`Line ${line + 1} par atka tha (${el.playbackStatus.textContent}). ${again ? 'Agli line' : 'Dobara chala rahe hain'}.`, 'warning');
+      jumpToLine(again && line + 1 < state.lines.length ? line + 1 : line);
+    }, 1000);
+
+    document.getElementById('btn-pencil').addEventListener('click', () => {
+      pencilMode = !pencilMode;
+      localStorage.setItem('swarpath_pencil', String(pencilMode));
+      highlightActiveLine(true);
+    });
+
+    // =========================================================================
+    // LOADING HELPERS
+    // =========================================================================
+    function showLoading(msg) {
+      el.loadingText.textContent = msg;
+      el.loadingSpinner.classList.remove('hidden');
+      el.htmlNotesView.classList.add('hidden');
+      el.pdfOverlayView.classList.add('hidden');
+      el.cleanView.classList.add('hidden');
+    }
+
+    function hideLoading() {
+      el.loadingSpinner.classList.add('hidden');
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    el.focusExitDot.addEventListener('click', (e) => {
+      e.stopPropagation();
+      exitFocusMode();
+    });
+
+    el.btnFullscreenTop.addEventListener('click', () => enterFocusMode());
+    el.btnManualFocus.addEventListener('click', () => enterFocusMode());
+
+    document.getElementById('btn-upload-top').addEventListener('click', () => el.fileInput.click());
+    document.getElementById('btn-upload-hero').addEventListener('click', () => el.fileInput.click());
+    el.fileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        handleFileUpload(e.target.files[0]);
+        e.target.value = '';
+      }
+    });
+
+    const loadDemo = () => {
+      loadHtmlNotes(DEMO_HTML_NOTES, 'UP Police SI 2027 — Polity Demo');
+      showToast('Demo HTML Notes load ho gaye! Play dabayein.', 'success');
+    };
+    document.getElementById('btn-demo-top').addEventListener('click', loadDemo);
+    document.getElementById('btn-demo-hero').addEventListener('click', loadDemo);
+
+    // Paste HTML Modal
+    const openPasteModal = () => el.pasteModal.classList.remove('hidden');
+    document.getElementById('btn-paste-top').addEventListener('click', openPasteModal);
+    document.getElementById('btn-paste-hero').addEventListener('click', openPasteModal);
+    document.getElementById('btn-close-paste').addEventListener('click', () => el.pasteModal.classList.add('hidden'));
+    document.getElementById('btn-clear-paste').addEventListener('click', () => {
+      el.pasteTitleInput.value = '';
+      el.pasteContentInput.value = '';
+    });
+    document.getElementById('btn-load-pasted').addEventListener('click', () => {
+      const content = el.pasteContentInput.value.trim();
+      if (!content) {
+        showToast('Kripya pehle HTML code ya Hindi text paste karein.', 'warning');
+        return;
+      }
+      const title = el.pasteTitleInput.value.trim() || 'Pasted Hindi Notes';
+      el.pasteModal.classList.add('hidden');
+      loadHtmlNotes(content, title);
+      showToast('Notes successfully load ho gaye!', 'success');
+    });
+
+    document.getElementById('btn-theme').addEventListener('click', cycleTheme);
+    el.tabVisual.addEventListener('click', () => setViewMode('visual'));
+    el.tabClean.addEventListener('click', () => setViewMode('clean'));
+
+    // Font Size Controls
+    document.getElementById('btn-font-inc').addEventListener('click', () => {
+      state.fontSize = Math.min(34, state.fontSize + 2);
+      applyFontSize();
+    });
+    document.getElementById('btn-font-dec').addEventListener('click', () => {
+      state.fontSize = Math.max(14, state.fontSize - 2);
+      applyFontSize();
+    });
+
+    // Zoom Controls (PDF)
+    document.getElementById('btn-zoom-in').addEventListener('click', () => {
+      state.zoomScale = Math.min(2.2, +(state.zoomScale + 0.2).toFixed(1));
+      loadPdfPage(state.currentPage, state.currentLineIndex);
+    });
+    document.getElementById('btn-zoom-out').addEventListener('click', () => {
+      state.zoomScale = Math.max(0.6, +(state.zoomScale - 0.2).toFixed(1));
+      loadPdfPage(state.currentPage, state.currentLineIndex);
+    });
+    document.getElementById('btn-zoom-fit').addEventListener('click', () => {
+      state.zoomScale = 1.0;
+      loadPdfPage(state.currentPage, state.currentLineIndex);
+    });
+
+    // Save / Print PDF & Section Jump
+    document.getElementById('btn-save-pdf').addEventListener('click', () => window.print());
+    el.sectionJumpSelect.addEventListener('change', (e) => {
+      const idx = parseInt(e.target.value, 10);
+      if (!isNaN(idx)) {
+        jumpToLine(idx);
+        e.target.value = '';
+      }
+    });
+
+    // Transport Controls
+    el.btnPlayPause.addEventListener('click', togglePlayPause);
+    el.btnStop.addEventListener('click', () => {
+      stopPlayback();
+      state.currentLineIndex = 0;
+      highlightActiveLine(true);
+    });
+    el.btnPrevLine.addEventListener('click', () => {
+      if (state.currentLineIndex > 0) jumpToLine(state.currentLineIndex - 1);
+    });
+    el.btnNextLine.addEventListener('click', () => {
+      if (state.currentLineIndex < state.lines.length - 1) jumpToLine(state.currentLineIndex + 1);
+    });
+    el.speedSelect.addEventListener('change', (e) => {
+      state.speed = parseFloat(e.target.value);
+      if (state.isPlaying && !state.isPaused) jumpToLine(state.currentLineIndex);
+    });
+
+    el.btnPrevPage.addEventListener('click', () => loadPdfPage(state.currentPage - 1, 0));
+    el.btnNextPage.addEventListener('click', () => loadPdfPage(state.currentPage + 1, 0));
+    el.chkAutoPage.addEventListener('change', (e) => {
+      state.autoNextPage = e.target.checked;
+    });
+
+    // =========================================================================
+    // VOICE SETTINGS MODAL LOGIC (3 TABS)
+    // =========================================================================
+    function switchModalEngineTab(eng) {
+      const activeCls = 'py-2 px-2 rounded-xl text-xs font-semibold transition bg-indigo-600 text-white shadow-sm';
+      const idleCls = 'py-2 px-2 rounded-xl text-xs font-semibold transition text-muted';
+
+      el.tabEngFree.className = eng === 'free' ? activeCls : idleCls;
+      el.tabEngAzure.className = eng === 'azure' ? activeCls : idleCls;
+      el.tabEngProxy.className = eng === 'proxy' ? activeCls : idleCls;
+
+      el.panelEngFree.classList.toggle('hidden', eng !== 'free');
+      el.panelEngAzure.classList.toggle('hidden', eng !== 'azure');
+      el.panelEngProxy.classList.toggle('hidden', eng !== 'proxy');
+      el.voiceModal.dataset.selectedEngine = eng;
+    }
+
+    function openVoiceModal() {
+      el.azureKeyInput.value = state.azureKey;
+      el.azureRegionSelect.value = state.azureRegion;
+      el.azureEndpointInput.value = state.azureEndpoint;
+      el.azureVoiceSelect.value = state.azureVoice;
+
+      el.proxyUrlInput.value = state.proxyUrl;
+      el.proxyVoiceSelect.value = state.proxyVoice;
+      el.proxyMethodSelect.value = state.proxyMethod;
+      el.proxyTokenInput.value = state.proxyToken;
+
+      el.chkSpeechFilter.checked = state.speechFilter;
+      el.chkKeepScreenOn.checked = state.keepScreenOn;
+      el.chkAutoFocusPlay.checked = state.autoFocusLandscape;
+      el.azureTestStatus.classList.add('hidden');
+      el.proxyTestStatus.classList.add('hidden');
+      switchModalEngineTab(state.engine);
+      el.voiceModal.classList.remove('hidden');
+    }
+
+    document.getElementById('btn-voice-settings').addEventListener('click', openVoiceModal);
+    document.getElementById('engine-badge').addEventListener('click', openVoiceModal);
+    document.getElementById('btn-close-modal').addEventListener('click', () => el.voiceModal.classList.add('hidden'));
+
+    el.tabEngFree.addEventListener('click', () => switchModalEngineTab('free'));
+    el.tabEngAzure.addEventListener('click', () => switchModalEngineTab('azure'));
+    el.tabEngProxy.addEventListener('click', () => switchModalEngineTab('proxy'));
+
+    el.btnToggleAzureKey.addEventListener('click', () => {
+      const isPass = el.azureKeyInput.type === 'password';
+      el.azureKeyInput.type = isPass ? 'text' : 'password';
+      el.btnToggleAzureKey.textContent = isPass ? 'Hide' : 'Show';
+    });
+
+    document.getElementById('btn-save-voice').addEventListener('click', () => {
+      state.engine = el.voiceModal.dataset.selectedEngine || 'free';
+      state.freeVoiceURI = el.freeVoiceSelect.value;
+      state.azureKey = el.azureKeyInput.value.trim();
+      state.azureRegion = el.azureRegionSelect.value;
+      state.azureEndpoint = el.azureEndpointInput.value.trim();
+      state.azureVoice = el.azureVoiceSelect.value;
+      state.proxyUrl = el.proxyUrlInput.value.trim();
+      state.proxyVoice = el.proxyVoiceSelect.value;
+      state.proxyMethod = el.proxyMethodSelect.value;
+      state.proxyToken = el.proxyTokenInput.value.trim();
+      state.speechFilter = el.chkSpeechFilter.checked;
+      state.keepScreenOn = el.chkKeepScreenOn.checked;
+      state.autoFocusLandscape = el.chkAutoFocusPlay.checked;
+
+      localStorage.setItem('swarpath_engine', state.engine);
+      localStorage.setItem('swarpath_free_voice', state.freeVoiceURI);
+      localStorage.setItem('swarpath_azure_key', state.azureKey);
+      localStorage.setItem('swarpath_azure_region', state.azureRegion);
+      localStorage.setItem('swarpath_azure_endpoint', state.azureEndpoint);
+      localStorage.setItem('swarpath_azure_voice', state.azureVoice);
+      localStorage.setItem('swarpath_proxy_url', state.proxyUrl);
+      localStorage.setItem('swarpath_proxy_voice', state.proxyVoice);
+      localStorage.setItem('swarpath_proxy_method', state.proxyMethod);
+      localStorage.setItem('swarpath_proxy_token', state.proxyToken);
+      localStorage.setItem('swarpath_speech_filter', String(state.speechFilter));
+      localStorage.setItem('swarpath_keep_screen_on', String(state.keepScreenOn));
+      localStorage.setItem('swarpath_autofocus', String(state.autoFocusLandscape));
+
+      if (!state.keepScreenOn) {
+        releaseWakeLock(true);
+      } else if (state.isPlaying || state.isFocusMode) {
+        acquireWakeLock();
+      }
+
+      clearAudioCache();
+      updateEngineBadges();
+      el.voiceModal.classList.add('hidden');
+      showToast('Settings save ho gayi hain!', 'success');
+    });
+
+    function showModalStatus(elBox, msg, ok) {
+      elBox.textContent = msg;
+      elBox.className = ok
+        ? 'text-xs font-medium px-3 py-2 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+        : 'text-xs font-medium px-3 py-2 rounded-xl bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30';
+      elBox.classList.remove('hidden');
+    }
+
+    document.getElementById('btn-test-voice').addEventListener('click', async () => {
+      const sample = 'नमस्ते, स्वरपथ में आपका स्वागत है। अब आप बिल्कुल प्राकृतिक आवाज़ में पढ़ाई कर सकते हैं।';
+      const chosenEngine = el.voiceModal.dataset.selectedEngine || 'free';
+
+      if (chosenEngine === 'azure') {
+        const key = el.azureKeyInput.value.trim();
+        if (!key) {
+          showModalStatus(el.azureTestStatus, 'Test ke liye pehle Azure API Key dalein.', false);
+          return;
+        }
+        showModalStatus(el.azureTestStatus, 'Azure se natural voice test ho rahi hai...', true);
+        try {
+          const url = await fetchAzureAudioBlob(sample, -99, {
+            key,
+            region: el.azureRegionSelect.value,
+            endpoint: el.azureEndpointInput.value.trim(),
+            voice: el.azureVoiceSelect.value,
+            speed: 1.0
+          });
+          new Audio(url).play();
+          showModalStatus(el.azureTestStatus, 'Success! Azure Neural Voice bilkul sahi kaam kar rahi hai.', true);
+        } catch (err) {
+          showModalStatus(el.azureTestStatus, err.message || 'Azure connection fail hua (CORS/Key check karein).', false);
+        }
+      } else if (chosenEngine === 'proxy') {
+        const urlVal = el.proxyUrlInput.value.trim();
+        if (!urlVal) {
+          showModalStatus(el.proxyTestStatus, 'Test ke liye pehle Proxy Endpoint URL dalein.', false);
+          return;
+        }
+        showModalStatus(el.proxyTestStatus, 'Proxy server se audio fetch ho raha hai...', true);
+        try {
+          const audioUrl = await fetchProxyAudioBlob(sample, -98, {
+            url: urlVal,
+            token: el.proxyTokenInput.value.trim(),
+            voice: el.proxyVoiceSelect.value,
+            method: el.proxyMethodSelect.value,
+            speed: 1.0
+          });
+          new Audio(audioUrl).play();
+          showModalStatus(el.proxyTestStatus, 'Success! Custom Proxy Voice sahi chal rahi hai.', true);
+        } catch (err) {
+          showModalStatus(el.proxyTestStatus, err.message || 'Proxy fail hua (URL/CORS check karein).', false);
+        }
+      } else if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(sample);
+        u.lang = 'hi-IN';
+        const v = state.voices.find(vo => vo.voiceURI === el.freeVoiceSelect.value);
+        if (v) u.voice = v;
+        window.speechSynthesis.speak(u);
+      }
+    });
+
+    // =========================================================================
+    // GITHUB LIBRARY: isi repo ki saari test files ki list
+    // =========================================================================
+    const repoInfo = (() => {
+      const host = location.hostname;
+      if (!host.endsWith('.github.io')) return null;
+      const owner = host.split('.')[0];
+      return { owner, repo: location.pathname.split('/')[1] && !/\.html?$/i.test(location.pathname.split('/')[1]) ? location.pathname.split('/')[1] : host };
+    })();
+    const byId = id => document.getElementById(id);
+
+    function renderLibrary(files) {
+      const list = byId('library-list');
+      list.innerHTML = '';
+      files.forEach(file => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-3 p-3 rounded-2xl subtle-bg';
+        const name = document.createElement('div');
+        name.className = 'flex-1 min-w-0 text-sm font-semibold break-words';
+        name.textContent = file.name.replace(/\.(html?|pdf|txt)$/i, '').replace(/[_]+/g, ' ');
+        const play = document.createElement('button');
+        play.className = 'w-11 h-11 shrink-0 rounded-full bg-indigo-600 text-white text-lg active:scale-95';
+        play.textContent = '▶';
+        play.setAttribute('aria-label', 'Play ' + file.name);
+        play.addEventListener('click', () => playFromLibrary(file));
+        row.append(name, play);
+        list.appendChild(row);
+      });
+      byId('library-status').textContent = files.length ? '' : 'Abhi koi test file nahi hai. Repo mein HTML file upload karke Refresh dabayein.';
+    }
+
+    async function loadLibrary() {
+      const cacheName = 'swarpath_library';
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem(cacheName)); } catch (_) {}
+      if (saved) renderLibrary(saved);
+      else byId('library-status').textContent = 'Files ki list aa rahi hai...';
+      try {
+        const res = await fetch(`https://api.github.com/repos/${repoInfo.owner}/${repoInfo.repo}/contents/`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(res.status === 403 ? 'GitHub ki limit ho gayi, thodi der baad Refresh karein' : `List nahi mili (HTTP ${res.status})`);
+        const files = (await res.json())
+          .filter(f => f.type === 'file' && /\.(html?|pdf|txt)$/i.test(f.name) && !/^(index\.html|404\.html|requirements\.txt)$/i.test(f.name))
+          .map(f => ({ name: f.name, url: f.download_url }))
+          .sort((a, b) => a.name.localeCompare(b.name, 'hi', { numeric: true }));
+        try { localStorage.setItem(cacheName, JSON.stringify(files)); } catch (_) {}
+        renderLibrary(files);
+      } catch (err) {
+        byId('library-status').textContent = err.message;
+      }
+    }
+
+    async function playFromLibrary(file) {
+      showToast('File khul rahi hai...', 'info');
+      try {
+        const res = await fetch(file.url);
+        if (!res.ok) throw new Error();
+        const type = /\.pdf$/i.test(file.name) ? 'application/pdf' : /\.txt$/i.test(file.name) ? 'text/plain' : 'text/html';
+        if (type === 'application/pdf') {
+          await loadPdfFile(new File([await res.blob()], file.name, { type }));
+        } else {
+          const text = await res.text();
+          loadHtmlNotes(type === 'text/plain' ? wrapPlainTextAsHtml(text, file.name) : text, file.name);
+        }
+        byId('library').classList.add('hidden');
+        window.scrollTo(0, 0);
+        if (state.lines.length) togglePlayPause();
+      } catch (_) {
+        showToast('File nahi khul payi. Internet check karke dobara try karein.', 'error');
+      }
+    }
+
+    if (repoInfo) {
+      byId('library').classList.remove('hidden');
+      byId('welcome-screen').classList.add('hidden');
+      byId('btn-library').classList.remove('hidden');
+      byId('btn-demo-top').classList.add('hidden');
+      byId('btn-library').addEventListener('click', () => location.reload()); // list par wapas
+      byId('btn-refresh-library').addEventListener('click', loadLibrary);
+      // apni file upload / paste karne par list hat jaye
+      ['doc-file-input', 'btn-load-pasted'].forEach(id => byId(id).addEventListener(id === 'doc-file-input' ? 'change' : 'click', () => byId('library').classList.add('hidden')));
+      loadLibrary();
+    }
+
+    // =========================================================================
+    // INITIALIZE APP
+    // =========================================================================
+    applyTheme(state.theme);
+    applyFontSize();
+    updateEngineBadges();
+  </script>
+</body>
+</html>
